@@ -8,9 +8,10 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "predeploy": "npm run build",
+    "predeploy": "node scripts/pf2e.cjs verify && npm run build",
     "deploy": "gh-pages -d dist",
     "setup:pf2e": "node scripts/pf2e.cjs setup",
+    "check:pf2e": "node scripts/pf2e.cjs check",
     "update:pf2e": "node scripts/pf2e.cjs update",
     "import:pf2e": "node scripts/pf2e.cjs import",
     "test": "node --test tests/*.test.cjs"

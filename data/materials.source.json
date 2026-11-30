@@ -1,7 +1,7 @@
 {
   "source": {
     "repository": "https://github.com/foundryvtt/pf2e",
-    "revision": "3601a90ce232134c590d9641df9b62a7254aee6d",
+    "revision": "42040d8b7850e7a99389887e2e0d8ae166b08815",
     "path": "src/module/item/physical/materials.ts"
   },
   "tables": {
@@ -623,6 +623,23 @@
           "rarity": "rare"
         }
       },
+      "dragonhide": {
+        "low": null,
+        "standard": {
+          "level": 8,
+          "price": 400,
+          "hardness": 2,
+          "maxHP": 8,
+          "rarity": "uncommon"
+        },
+        "high": {
+          "level": 16,
+          "price": 8000,
+          "hardness": 5,
+          "maxHP": 20,
+          "rarity": "uncommon"
+        }
+      },
       "duskwood": {
         "low": null,
         "standard": {
@@ -815,6 +832,23 @@
           "hardness": 8,
           "maxHP": 32,
           "rarity": "rare"
+        }
+      },
+      "dragonhide": {
+        "low": null,
+        "standard": {
+          "level": 8,
+          "price": 440,
+          "hardness": 4,
+          "maxHP": 16,
+          "rarity": "uncommon"
+        },
+        "high": {
+          "level": 16,
+          "price": 8800,
+          "hardness": 7,
+          "maxHP": 28,
+          "rarity": "uncommon"
         }
       },
       "duskwood": {

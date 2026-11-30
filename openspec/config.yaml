@@ -1,32 +1,26 @@
 schema: spec-driven
-
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+context: |
+  This is a flexible PF2e crafting builder, not a rules-enforcement tool.
+  Do not introduce extra mandatory validation without an agreed requirement.
+  Preserve existing character backups, sheet templates, batches and browser settings.
+  Mobile and installed-PWA use matter; preserve drafts when the viewport changes.
+  Equipment corrections belong in the importer/source inputs, not hand-edited generated databases.
+  OpenSpec is the only requirements/design/task plan. Superpowers executes and verifies it.
+  Follow AGENTS.md and docs/WORKFLOW.md for contributor and release policy.
+rules:
+  proposal:
+    - State purpose, scope, non-goals and unresolved assumptions concisely.
+  specs:
+    - Describe observable accepted behavior and failure cases, not implementation checklists.
+  design:
+    - Identify affected interfaces and compatibility, failure and recovery implications where applicable.
+  tasks:
+    - Include proportional acceptance checks and affected documentation; check off only with observed evidence.
+operations:
+  apply:
+    guidance:
+      - Implement contained increments; keep all planning and task status in this change.
+      - Record actual checks and limitations; use focused regression tests for math, dates and saved data.
+  archive:
+    guidance:
+      - Reconcile evidence and unfinished scope before syncing or archiving; archive is not publishing approval.

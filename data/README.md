@@ -4,9 +4,13 @@ For everyday instructions, see [Updating equipment and publishing](../UPDATING-P
 
 `npm run setup:pf2e` initializes the pinned sparse submodule. `npm run update:pf2e`
 selects the latest stable PF2e system release, imports equipment and materials,
-runs tests, and builds. `npm run import:pf2e` uses the current checkout without
-advancing it. Both import commands restore generated sources and the checkout
-if generation, tests, or build fails.
+runs tests, and builds. `npm run check:pf2e` only checks release versions.
+`npm run import:pf2e` uses the current checkout without advancing it. Updates
+skip rebuilding an already-imported release. Both import commands protect local
+generated edits and attempt independent source/checkout restoration on failure;
+incomplete recovery is reported and failed/interrupted updates block npm deployment.
+The ignored `.pf2e-update-report.json` records semantic item/material changes,
+including quantities and named upgrade links, plus actual tests/build results.
 
 Equipment is read directly from `upstream/pf2e/packs/pf2e/equipment/`.
 The old ignored `src/packs/equipment/` folder is unused. `data/pf2e-version.json`

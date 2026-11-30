@@ -29,3 +29,7 @@ icon-1024.png
 icon-1024.xcf
 
 src/data/items.db.json.bu
+
+# Local equipment update evidence and deployment guard (not website assets)
+.pf2e-update-state.json
+.pf2e-update-report.json

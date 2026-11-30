@@ -97,6 +97,11 @@ Imported files are validated as data. Text containing tabs/newlines is flattened
 
 ## Development and equipment updates
 
+Contributors: follow [AGENTS.md](AGENTS.md) and the [project workflow](docs/WORKFLOW.md).
+OpenSpec owns requirements and planning; Superpowers supports implementation and
+verification. See the [repository map](docs/REPOSITORY-MAP.md),
+[latest handoff](NEXT-SESSION.md) and [verification records](docs/verification).
+
 To preview the foldable layout, run `npm run dev` and open the local URL in Chrome. In DevTools, open the device toolbar and choose **Responsive**. Try **410 × 850** for the cover screen, **860 × 850** unfolded, and **829 → 830** to check the exact switch. Add a batch order or generate a summary, then resize without reloading to check that your draft and output stay put. The local preview has separate browser storage from the live site.
 
 ### Run locally
@@ -121,6 +126,7 @@ Open the address shown by the development server. The generated database is incl
 | `npm run lint` | Run ESLint |
 | `npm run deploy` | Build and publish to GitHub Pages |
 | `npm run setup:pf2e` | Set up the pinned upstream checkout |
+| `npm run check:pf2e` | Check for a stable equipment update without changing files |
 | `npm run update:pf2e` | Select the latest stable PF2e release and rebuild equipment data |
 | `npm run import:pf2e` | Rebuild data from the pinned PF2e release |
 
