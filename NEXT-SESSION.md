@@ -1,4 +1,27 @@
-# Equipment update checkpoint - 2026-11-30
+# Shared header checkpoint - 2026-12-02
+
+Crafting now has a shared title/instructions header above the wide 53/47 panes,
+adapted from Earn Income ee0727b. The 830px breakpoint, 12px column gap and
+narrow stacked flow remain; a 4px row gap and capped 45dvh scrolling header keep
+both panes usable. Build and browser checks passed at requested widths, including
+expanded instructions, independent scrolling, generated output, batches and saved
+state through resizes. See [verification](docs/verification/2026-12-02-shared-workspace-header.md).
+
+Robert reviewed the change and authorized commit, push and deployment. The
+shared-workspace-header change is archived under
+openspec/changes/archive/2026-12-02-shared-workspace-header. Resume by inspecting
+actual Git and deployment state on main; existing attachments were preserved.
+Main responsive-workspace requirements are synced; archived plans were left
+untouched. This checkpoint records release approval, not proof of publication. Three
+pre-existing TS6133 unused callbacks still fail the app type check; build passes.
+Browser emulation is not physical phone/PWA evidence. No helper, commit, push,
+or Earn Income edits occurred during implementation; release is now authorized.
+
+- Source changes: App.tsx header wrapper and App.css responsive grid rules.
+- Review screenshot: node_modules/.tmp/shared-header-wide.png (local, ignored).
+- User preference: Sol / Medium; request approval before any helper.
+
+## History: Equipment update checkpoint - 2026-11-30
 
 The repeatable updater is implemented and a real import advanced PF2e 8.5.0 to
 8.7.2: 136 items added (including 47 Feybound entries), none removed, nine

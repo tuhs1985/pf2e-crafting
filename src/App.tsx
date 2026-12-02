@@ -748,7 +748,7 @@ export default function App() {
     <div className="app-container">
       <div className="inner-container">
         <div className="crafting-workspace">
-        <section className="crafting-entry-pane" aria-label="Crafting form">
+        <div className="workspace-header">
 		<div className="header-container" style={{ position: "relative" }}>
 		  {!isStandalone && (
 			<ReturnButton />
@@ -863,6 +863,8 @@ export default function App() {
             </div>
           )}
         </div>
+        </div>
+        <section className="crafting-entry-pane" aria-label="Crafting form">
         <form
           className="form-card"
           onChangeCapture={() => { if (pendingBatchOrder) setPendingBatchOrder(null); }}
