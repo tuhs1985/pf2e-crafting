@@ -1,23 +1,11 @@
-import CharacterSection from "./components/CharacterSection";
-import type { CharacterFields, OrderForm } from "./utils/orderForm";
-import ItemSection from "./components/ItemSection";
-import { emptyItem, resolveItem } from "./utils/resolveItem";
 import { useState, useRef, useEffect } from "react";
-import type { CraftingInput } from "./utils/crafting";
-import {
-  getProficiencyBonus,
-  getResultType,
-  calculateCraftingDC,
-  calculateEndDate,
-  calculateSetupDays,
-  calculateOrderCosts,
-  minimumCostEstimate,
-  formatSummary,
-  getCostModifierError,
-  normalizeDiscordRollLink,
-} from "./utils/crafting";
-import { runestoneCost } from "./utils/itemCatalog";
-import PopoverHelp from "./PopoverHelp";
+import CharacterSection from "./components/CharacterSection";
+import ItemSection from "./components/ItemSection";
+import CraftingSection from "./components/CraftingSection";
+import { initialOrder, newOrder, type NextOrderDefaults, type OrderForm } from "./utils/orderForm";
+import { resolveItem } from "./utils/resolveItem";
+import { resolveCrafting, getOrderError } from "./utils/resolveCrafting";
+import { calculateEndDate, formatSummary } from "./utils/crafting";
 import { formatSheetRow } from "./utils/sheetOutput";
 import { defaultSheetLayout, formatLayoutRow, formatLayoutWithHeaders, parseSheetLayout,
   serializeSheetLayout, validateSheetLayout, isNumericSheetColumn, type SheetLayout } from "./utils/sheetLayout";
@@ -26,7 +14,6 @@ import { storageKey, profileKey, parseProfiles, serializeProfiles, validateSheet
 import "./App.css";
 import { BATCH_STORAGE_KEY, parseBatch, orderEndDate, orderConflicts, replaceOrder, nextOrderDefaults,
   batchSummary, batchSheet, type BatchOrder } from "./utils/batchOrders";
-import { materialLabel, gradeLabels } from "./utils/materials";
 
 export function ReturnButton() {
   const [expanded, setExpanded] = useState(false);
@@ -86,14 +73,6 @@ function useIsStandalone() {
   return isStandalone;
 }
 
-function getTodayDateString(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 export default function App() {
   const [initialBatch] = useState(() => {
     try {
@@ -108,28 +87,12 @@ export default function App() {
   const [batchNotice, setBatchNotice] = useState(initialBatch.error);
   const [batchHydrated, setBatchHydrated] = useState(false);
   const batchDraftBeforeEdit = useRef<OrderForm | null>(initialBatch.session?.beforeEdit ?? null);
-  const [addCraftingFee, setAddCraftingFee] = useState(false);
-  const [feeOverride, setFeeOverride] = useState("");
-  const [characterFields, setCharacterFields] = useState<CharacterFields>({
-    character: "", characterLevel: "", proficiency: "trained",
-  });
-  const { character, characterLevel, proficiency } = characterFields;
-  const [clientName, setClientName] = useState("");
-  const [clientDiscordId, setClientDiscordId] = useState("");
-  const [itemFields, setItemFields] = useState(emptyItem);
-  const {
-    itemName, itemLevel, itemRarity, itemCategory, itemBulk, itemCost, costModifier, useMaterial,
-    useMagic, magicIndex, useUpgrade, upgradeChoice, runeTransfer, selectedMaterial, selectedGrade,
-    quantity, hasFormula, formulaOption,
-  } = itemFields;
-  const [startDate, setStartDate] = useState(getTodayDateString());
-  const [additionalDays, setAdditionalDays] = useState<string>("");
-  const [useAssurance, setUseAssurance] = useState(false);
-  const [naturalRoll, setNaturalRoll] = useState<"" | "20" | "1">("");
-  const [craftingDC, setCraftingDC] = useState<string>("");
-  const [dcAdjustment, setDcAdjustment] = useState<string>("");
-  const [craftingRoll, setCraftingRoll] = useState<string>("");
-  const [discordRollLink, setDiscordRollLink] = useState("");
+  const [orderForm, setOrderForm] = useState(initialOrder);
+  const { character } = orderForm;
+  function updateOrder(patch: Partial<OrderForm>) {
+    setOrderForm(current => ({ ...current, ...patch }));
+  }
+
   const [output, setOutput] = useState("");
   const [sheetRow, setSheetRow] = useState("");
   const [sheetLayout, setSheetLayout] = useState<SheetLayout>(defaultSheetLayout);
@@ -178,13 +141,7 @@ export default function App() {
   const isStandalone = useIsStandalone();
 
   function restoreOrderForm(form: OrderForm) {
-    setCharacterFields({ character: form.character, characterLevel: form.characterLevel, proficiency: form.proficiency });
-    setClientName(form.clientName); setClientDiscordId(form.clientDiscordId);
-    setItemFields(form);
-    setStartDate(form.startDate); setAdditionalDays(form.additionalDays); setUseAssurance(form.useAssurance);
-    setNaturalRoll(form.naturalRoll); setCraftingDC(form.craftingDC); setDcAdjustment(form.dcAdjustment);
-    setCraftingRoll(form.craftingRoll); setDiscordRollLink(form.discordRollLink);
-    setAddCraftingFee(form.addCraftingFee); setFeeOverride(form.feeOverride);
+    setOrderForm(form);
     setPendingBatchOrder(null);
   }
 
@@ -207,37 +164,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function resetOrderFields(defaults?: Pick<OrderForm, "clientName" | "clientDiscordId" | "startDate">) {
-    setClientName(defaults?.clientName ?? ""); setClientDiscordId(defaults?.clientDiscordId ?? "");
-    setItemFields(emptyItem);
-    setStartDate(defaults?.startDate ?? ""); setAdditionalDays("");
-    setUseAssurance(false); setNaturalRoll(""); setCraftingDC(""); setDcAdjustment("");
-    setCraftingRoll(""); setDiscordRollLink(""); setAddCraftingFee(false); setFeeOverride("");
-    setPendingBatchOrder(null);
+  function resetOrderFields(defaults?: NextOrderDefaults) {
+    restoreOrderForm(newOrder(orderForm, defaults));
   }
 
-  const item = resolveItem(itemFields);
-  const {
-    matchedItem, ammunitionPackSize, effectiveLevel, effectiveRarity, effectiveCost, magicResult,
-    materialResult, materialError, upgradeError, upgradeEnabled, selectedPrior, upgradeCost,
-  } = item;
+  const item = resolveItem(orderForm);
+  const crafting = resolveCrafting(orderForm, item);
+  const { craftingInput, resultType } = crafting;
 
-  // Auto-calculate DC if item fields change
-  const autoDC =
-    effectiveLevel !== "" && effectiveRarity !== ""
-      ? calculateCraftingDC(Number(effectiveLevel), effectiveRarity, Number(dcAdjustment) || 0)
-      : "";
-
-  // Calculate setup days inline: 1 day default, +1 if no formula and working extra day
-  const setupDays = calculateSetupDays({ hasFormula, formulaOption });
-
-  const orderForm: OrderForm = {
-    character, characterLevel, proficiency, clientName, clientDiscordId, itemName, itemLevel,
-    itemRarity, itemCategory, itemBulk, itemCost, costModifier, useMaterial, useMagic, magicIndex,
-    useUpgrade, upgradeChoice, runeTransfer, selectedMaterial, selectedGrade, quantity,
-    hasFormula, formulaOption, startDate, additionalDays, useAssurance, naturalRoll,
-    craftingDC, dcAdjustment, craftingRoll, discordRollLink, addCraftingFee, feeOverride,
-  };
   const batchDraftJson = JSON.stringify(orderForm);
   useEffect(() => {
     if (!batchHydrated || !batchActive) return;
@@ -247,65 +181,6 @@ export default function App() {
         beforeEdit: batchDraftBeforeEdit.current ?? undefined }));
     } catch { setBatchNotice("Browser storage is unavailable or full. Keep this tab open until you copy your batch."); }
   }, [batchActive, batchOrders, editingBatchId, batchHydrated, batchDraftJson]);
-
-  // Setup days (auto, not user-editable)
-  const craftingInput: CraftingInput = {
-    character,
-    clientName,
-    clientDiscordId,
-    discordRollLink: normalizeDiscordRollLink(discordRollLink) ?? "",
-    itemName: magicResult?.name ?? itemName,
-    itemLevel: Number(effectiveLevel),
-    itemRarity: effectiveRarity,
-    itemCategory,
-    itemBulk,
-    itemCost: upgradeCost ?? Number(effectiveCost),
-    runeTransfer: matchedItem?.isRune ? runeTransfer || undefined : undefined,
-    runeTransferTarget: matchedItem?.runeTarget ?? undefined,
-    runestoneCost,
-    upgradeFrom: upgradeEnabled ? selectedPrior.name : undefined,
-    quantity,
-    ammunitionPackSize,
-    hasFormula,
-    formulaOption,
-    startDate,
-    characterLevel: Number(characterLevel),
-    proficiency,
-    useAssurance,
-    naturalRoll: useAssurance ? "" : naturalRoll,
-    craftingDC: craftingDC === "" ? Number(autoDC) : Number(craftingDC),
-    dcAdjustment: Number(dcAdjustment) || 0,
-    craftingRoll: useAssurance
-      ? 10 + getProficiencyBonus(Number(characterLevel), proficiency)
-      : Number(craftingRoll),
-    setupDays,
-    additionalDays: Number(additionalDays) || 0,
-    costModifier: costModifier,
-    craftingFee: addCraftingFee ? { overrideGp: feeOverride.trim() === "" ? undefined : Number(feeOverride) } : undefined,
-    preciousMaterial: materialResult ? { name: materialLabel(selectedMaterial),
-      grade: gradeLabels[selectedGrade], minimumGpPerItem: materialResult.minimum } : undefined,
-  };
-
-  let minimumEstimate: ReturnType<typeof minimumCostEstimate> = null;
-  let currentOrderCost = 0;
-  let automaticFee = 0;
-  try {
-    if (effectiveCost !== "" && characterLevel !== "" && (useAssurance || craftingRoll !== "") && !materialError) {
-      minimumEstimate = minimumCostEstimate(craftingInput,
-        getResultType(craftingInput.craftingDC, craftingInput.craftingRoll, craftingInput.naturalRoll));
-    }
-    const orderCosts = calculateOrderCosts(craftingInput,
-      getResultType(craftingInput.craftingDC, craftingInput.craftingRoll, craftingInput.naturalRoll));
-    automaticFee = orderCosts.totalReduction / 100;
-    currentOrderCost = orderCosts.finalCost;
-  } catch { /* Cost Mod errors are reported on Generate. */ }
-  const feeError = addCraftingFee && feeOverride.trim() !== "" &&
-    (!Number.isFinite(Number(feeOverride)) || Number(feeOverride) < 0)
-    ? "Enter a nonnegative crafting fee in gp." : "";
-  const clientIdError = clientDiscordId.trim() && !/^\d+$/.test(clientDiscordId.trim())
-    ? "Enter the Discord user ID as digits only." : "";
-  const rollLinkError = discordRollLink.trim() && !normalizeDiscordRollLink(discordRollLink)
-    ? "Enter a Discord message link." : "";
 
   // Calculate result and summary
   function acceptBatchOrder(order: BatchOrder, allowOverlap = false) {
@@ -348,10 +223,10 @@ export default function App() {
   }
   const handleGenerate = () => {
     if (modifierNoticeTimer.current !== null) clearTimeout(modifierNoticeTimer.current);
-    const costModifierError = materialError || upgradeError || getCostModifierError(costModifier) || feeError || clientIdError || rollLinkError;
-    if (costModifierError) {
+    const error = getOrderError(orderForm, item);
+    if (error) {
       setCopyNotice("");
-      setModifierNotice(costModifierError);
+      setModifierNotice(error);
       modifierNoticeTimer.current = setTimeout(() => setModifierNotice(""), 5000);
       return;
     }
@@ -365,11 +240,6 @@ export default function App() {
         form: structuredClone(orderForm), overlapAllowed: false });
       return;
     }
-    const resultType = getResultType(
-      craftingInput.craftingDC,
-      craftingInput.craftingRoll,
-      craftingInput.naturalRoll
-    );
     const endDate = calculateEndDate(
       craftingInput.startDate,
       craftingInput.setupDays,
@@ -648,8 +518,7 @@ export default function App() {
           autoComplete="off"
         >
           <CharacterSection
-            fields={characterFields}
-            onChange={patch => setCharacterFields(current => ({ ...current, ...patch }))}
+            fields={orderForm} onChange={updateOrder}
             sheetLayout={sheetLayout} sheetTemplates={sheetTemplates} activeSheetTemplate={activeSheetTemplate}
             onSave={profile => { setSheetTemplates(profile.sheetTemplates!); setLayoutNotice(""); }}
             onLoad={profile => {
@@ -668,126 +537,8 @@ export default function App() {
             }}
             clearBatch={clearBatch}
           />
-          <ItemSection
-            fields={itemFields} item={item}
-            onChange={patch => setItemFields(current => ({ ...current, ...patch }))}
-          />
-          <fieldset className="form-section">
-            <legend>Crafting</legend>
-          <div className="form-row client-row">
-            <label>Client name <PopoverHelp>Leave both client fields empty for none.</PopoverHelp>
-              <input type="text" value={clientName} onChange={e => setClientName(e.target.value)}
-                placeholder="Name" />
-            </label>
-            <label>Discord ID
-              <input type="text" inputMode="numeric" value={clientDiscordId}
-                onChange={e => setClientDiscordId(e.target.value)} placeholder="User ID" />
-            </label>
-          </div>
-          {/* Start Date, Setup Days, Add'l Downtime Days on same line */}
-          <div className="form-row crafting-columns">
-            <label>
-              Start Date
-              <input
-                type="date"
-                id="craft-start-date"
-                value={startDate}
-                onChange={e => setStartDate(e.target.value)}
-              />
-            </label>
-            <label>
-              Setup
-              <input
-                type="number"
-                value={craftingInput.setupDays}
-                readOnly
-              />
-            </label>
-            <label>
-              Add'l Days
-              <input
-                type="number"
-                min={0}
-                value={additionalDays}
-                onChange={e => setAdditionalDays(e.target.value)}
-                placeholder="0"				
-              />
-            </label>
-          </div>
-
-          {/* Crafting check values */}
-          <div className="form-row crafting-columns">
-            <label>
-              Crafting DC
-              <input
-                type="number"
-                min={0}
-                value={craftingDC === "" ? autoDC : craftingDC}
-                onChange={e => setCraftingDC(e.target.value)}
-                placeholder="0"		
-              />
-            </label>
-            <label>
-              DC Adj.
-              <input
-                type="number"
-                aria-label="Custom DC Adjustment"
-                value={dcAdjustment}
-                onChange={e => setDcAdjustment(e.target.value)}
-                placeholder="0"		
-              />
-            </label>
-            <label>
-              Roll
-              <input
-                type="number"
-                aria-label="Crafting Roll Value"
-                min={0}
-                value={
-                  useAssurance
-                    ? 10 + getProficiencyBonus(Number(characterLevel), proficiency)
-                    : craftingRoll
-                }
-                onChange={e => setCraftingRoll(e.target.value)}
-                placeholder="0"		
-                disabled={useAssurance}
-              />
-            </label>
-          </div>
-          <div className="crafting-options-row">
-            <label><input type="checkbox" checked={useAssurance}
-              onChange={e => { setUseAssurance(e.target.checked); if (e.target.checked) setNaturalRoll(""); }} />
-              Assurance
-            </label>
-            <label><input type="checkbox" checked={addCraftingFee}
-              onChange={e => { setAddCraftingFee(e.target.checked); if (!e.target.checked) setFeeOverride(""); }} />
-              Craft fee
-            </label>
-            <label className="natural-roll-control">Nat
-              <select aria-label="Natural d20 roll" value={naturalRoll} disabled={useAssurance}
-                onChange={e => setNaturalRoll(e.target.value as "" | "20" | "1")}>
-                <option value="">—</option>
-                <option value="20">20</option>
-                <option value="1">1</option>
-              </select>
-            </label>
-          </div>
-          <label>Discord roll link <PopoverHelp>Paste a Discord message link. Leave blank to omit.</PopoverHelp>
-            <input type="text" inputMode="url" value={discordRollLink}
-              onChange={e => setDiscordRollLink(e.target.value)}
-              placeholder="https://discord.com/channels/…" />
-          </label>
-          {minimumEstimate && <p className="minimum-cost-estimate">
-            Current cost: {currentOrderCost} gp after {craftingInput.additionalDays} additional {craftingInput.additionalDays === 1 ? "day" : "days"}
-            <br />
-            Minimum cost: {minimumEstimate.cost} gp - {minimumEstimate.days} additional {minimumEstimate.days === 1 ? "day" : "days"}
-          </p>}
-          {addCraftingFee && <div className="form-row"><label>Fee (gp)
-              <input type="number" min="0" step="any" value={feeOverride}
-                placeholder={String(automaticFee)} aria-label="Crafting fee in gp"
-                onChange={e => setFeeOverride(e.target.value)} />
-            </label></div>}
-          </fieldset>
+          <ItemSection fields={orderForm} item={item} onChange={updateOrder} />
+          <CraftingSection fields={orderForm} crafting={crafting} onChange={updateOrder} />
           <button type="submit">{batchActive ? editingBatchId ? "Save order changes" : "Add to batch" : "Generate Summary"}</button>
           {editingBatchId && <button type="button" className="batch-cancel" onClick={cancelBatchEdit}>Cancel edit</button>}
         </form>

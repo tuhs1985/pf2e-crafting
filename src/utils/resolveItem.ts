@@ -3,13 +3,6 @@ import { findItem, upgradeSources } from "./itemCatalog";
 import { magicEquipmentKind, magicEquipmentOptions, applyMagicEquipment } from "./magicEquipment";
 import { materialRows, materialKind, findMaterial, parseCarriedBulk, applyMaterial } from "./materials";
 
-export const emptyItem: ItemFields = {
-  itemName: "", itemLevel: "", itemRarity: "", itemCategory: "", itemBulk: "", itemCost: "",
-  costModifier: "", useMaterial: false, useMagic: false, magicIndex: 0, useUpgrade: false,
-  upgradeChoice: 0, runeTransfer: "", selectedMaterial: "silver", selectedGrade: "low",
-  quantity: 1, hasFormula: true, formulaOption: "",
-};
-
 // Keep custom fields while typing a partial or homebrew name.
 export function itemSelection(previous: string, itemName: string, match = findItem(itemName)): Partial<ItemFields> {
   const patch: Partial<ItemFields> = { itemName };

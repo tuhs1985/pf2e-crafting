@@ -15,7 +15,7 @@ Each phase includes a local commit and a dated evidence entry. Keep the branch s
 - [x] 4.1 Extract item derivation and controls. Check keyboard selection, customization, pricing, transfers, quantity and formula options.
 
 ## 5. Crafting
-- [ ] 5.1 Extract crafting controls and input derivation. Verify date, roll, Assurance, fee, estimate and error behavior.
+- [x] 5.1 Extract crafting controls and input derivation. Verify date, roll, Assurance, fee, estimate and error behavior.
 
 ## 6. Batch
 - [ ] 6.1 Isolate batch management and list rendering. Check overlap, client and date defaults, snapshots, editing, reload and clear.

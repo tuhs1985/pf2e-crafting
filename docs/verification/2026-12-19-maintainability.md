@@ -46,3 +46,11 @@ setup, packs, edits, and responsive form identity. An extra probe found a
 previous autocomplete list can reopen when editing a different order.
 Reproduced with the original e3bbac9 App component too. This existing
 focus behavior is outside the refactor and was left unchanged.
+
+## 5. Crafting
+
+The three controlled sections now patch a single flat order instead of
+copying dozens of fields during restore. Crafting input, roll result, fee
+and cost previews use the same resolved item. App type check, focused lint,
+35 crafting and sheet tests, and all six Edge scenarios passed. The original
+summary, sheet row, modifier warning, Assurance and natural roll checks match.
