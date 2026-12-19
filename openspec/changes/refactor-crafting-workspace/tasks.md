@@ -21,7 +21,7 @@ Each phase includes a local commit and a dated evidence entry. Keep the branch s
 - [x] 6.1 Isolate batch management and list rendering. Check overlap, client and date defaults, snapshots, editing, reload and clear.
 
 ## 7. Output
-- [ ] 7.1 Extract summary and spreadsheet presentation, template management and copy operations. Verify single and batch previews, clipboard text and saved layouts.
+- [x] 7.1 Extract summary and spreadsheet presentation, template management and copy operations. Verify single and batch previews, clipboard text and saved layouts.
 
 ## 8. Integration
 - [ ] 8.1 Consolidate shared state and calculations, simplify the coordinator and update the repository map. Check parity with baseline, Node tests, browser flows, type check, lint, build, OpenSpec and branch scope. Record review limitations and handoff.

@@ -69,3 +69,11 @@ matched its sheet preview. The first visual check showed transient list
 content and variable editor pixels. After the list correction, comparing
 both versions in the same Edge process with software rendering and settled
 frames gave 14 identical screenshots and matching editor element bounds.
+
+## 7. Output
+
+App types, focused lint, 25 profile/sheet tests and all eight Edge
+scenarios passed. Added an export, reset, import and template deletion
+case before extraction. Verified a reordered row and header still describe
+the submitted item after editing the form. Copy and preview now share the
+same formatted data. The editor state stays mounted across tab changes.

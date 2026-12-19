@@ -179,6 +179,42 @@ test('character and sheet templates survive reload and copy with custom columns'
   assert.equal(await copied(), custom);
 });
 
+test('sheet edits, import and export keep the generated snapshot and column order', async t => {
+  const { page, item, click, copied, name, level, roll, date } = await workspace(t);
+  await name.fill('Finn');
+  await level.fill('4');
+  await click('Save');
+  await item.fill('Striking');
+  await roll.fill('20');
+  await date.fill('2026-03-01');
+  await click('Generate Summary');
+  await item.fill('Longsword');
+  await click('Sheet row');
+  await click('Edit columns');
+  await page.getByLabel('Move Date up').click();
+  await page.locator('.sheet-layout-name input').first().fill('When');
+  const downloadEvent = page.waitForEvent('download');
+  await click('Export layout');
+  const file = await downloadEvent;
+  assert.equal(file.suggestedFilename(), 'pf2e-sheet-layout.json');
+  await click('Reset');
+  await click('Copy with headers');
+  assert.ok((await copied()).startsWith('Activity\tDate\t'));
+  await page.locator('.sheet-layout-actions input[type=file]').setInputFiles(await file.path());
+  await page.getByText(/Sheet layout imported/).waitFor();
+  await click('Copy with headers');
+  const [headers, row] = (await copied()).split('\n');
+  assert.ok(headers.startsWith('When\tActivity\t'));
+  assert.ok(row.startsWith('2026-03-01\tCrafting\tFinn\t1 x Striking\t'));
+  assert.equal(await page.locator('.sheet-preview-value').first().innerText(), '2026-03-01');
+  await click('New');
+  await page.getByLabel('New template name').fill('Temporary');
+  await page.locator('.sheet-layout-actions').getByText('Save', { exact: true }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('.sheet-template-row').getByText('Delete', { exact: true }).click();
+  assert.equal(await page.getByLabel(/Sheet template/).inputValue(), 'Default');
+});
+
 test('batch locks character, handles overlaps, restores edits and copies both formats', async t => {
   const { page, name, button, level, item, client, transfer, roll, click, date, copied } = await workspace(t);
   await name.fill('Ada');

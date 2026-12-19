@@ -6,14 +6,10 @@ import BatchOrders from "./components/BatchOrders";
 import { useOrderSession } from "./hooks/useOrderSession";
 import { resolveItem } from "./utils/resolveItem";
 import { resolveCrafting, getOrderError } from "./utils/resolveCrafting";
-import { calculateEndDate, formatSummary } from "./utils/crafting";
-import { formatSheetRow } from "./utils/sheetOutput";
-import { defaultSheetLayout, formatLayoutRow, formatLayoutWithHeaders, parseSheetLayout,
-  serializeSheetLayout, validateSheetLayout, isNumericSheetColumn, type SheetLayout } from "./utils/sheetLayout";
-import { storageKey, profileKey, parseProfiles, serializeProfiles, validateSheetTemplates,
-  type SheetTemplate } from "./utils/characterProfiles";
+import { useOutput } from "./hooks/useOutput";
+import { useSheetTemplates } from "./hooks/useSheetTemplates";
+import OutputSection from "./components/OutputSection";
 import "./App.css";
-import { batchSummary, batchSheet } from "./utils/batchOrders";
 
 export function ReturnButton() {
   const [expanded, setExpanded] = useState(false);
@@ -74,49 +70,10 @@ function useIsStandalone() {
 }
 
 export default function App() {
-  const [output, setOutput] = useState("");
-  const [sheetRow, setSheetRow] = useState("");
-  const { orderForm, updateOrder, restoredCharacter, batch } = useOrderSession(() => {
-    setOutput("");
-    setSheetRow("");
-  });
-  const { character } = orderForm;
+  const output = useOutput();
+  const { orderForm, updateOrder, restoredCharacter, batch } = useOrderSession(output.reset);
+  const sheets = useSheetTemplates(orderForm.character, restoredCharacter);
   const { active: batchActive, orders: batchOrders, editingId: editingBatchId } = batch;
-  const [sheetLayout, setSheetLayout] = useState<SheetLayout>(defaultSheetLayout);
-  const [sheetTemplates, setSheetTemplates] = useState<SheetTemplate[]>([
-    { name: "Default", layout: defaultSheetLayout() },
-  ]);
-  const [activeSheetTemplate, setActiveSheetTemplate] = useState("Default");
-  const [creatingSheetTemplate, setCreatingSheetTemplate] = useState(false);
-  const [newSheetTemplateName, setNewSheetTemplateName] = useState("");
-  const [editingSheetLayout, setEditingSheetLayout] = useState(false);
-  const [layoutNotice, updateLayoutNotice] = useState("");
-  const layoutNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function setLayoutNotice(message: string) {
-    if (layoutNoticeTimer.current !== null) clearTimeout(layoutNoticeTimer.current);
-    layoutNoticeTimer.current = null;
-    updateLayoutNotice(message);
-  }
-  useEffect(() => {
-    if (!layoutNotice) return;
-    const dismiss = () => {
-      if (layoutNoticeTimer.current !== null) return;
-      layoutNoticeTimer.current = setTimeout(() => {
-        layoutNoticeTimer.current = null;
-        updateLayoutNotice("");
-      }, 0);
-    };
-    const events = ["click", "keyup", "input", "change", "scroll", "wheel", "touchmove"];
-    for (const event of events) document.addEventListener(event, dismiss, { capture: true, passive: true });
-    return () => {
-      if (layoutNoticeTimer.current !== null) clearTimeout(layoutNoticeTimer.current);
-      layoutNoticeTimer.current = null;
-      for (const event of events) document.removeEventListener(event, dismiss, true);
-    };
-  }, [layoutNotice]);
-  const layoutInput = useRef<HTMLInputElement>(null);
-  const [outputMode, setOutputMode] = useState<"summary" | "sheet">("summary");
-  const [copyNotice, setCopyNotice] = useState("");
   const [modifierNotice, setModifierNotice] = useState("");
   const modifierNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -127,37 +84,15 @@ export default function App() {
   // PWA standalone detection
   const isStandalone = useIsStandalone();
 
-  useEffect(() => {
-    if (restoredCharacter !== undefined) {
-      try {
-        const saved = localStorage.getItem(storageKey);
-        const profile = saved ? parseProfiles(saved).find(p => profileKey(p.name) === profileKey(restoredCharacter)) : undefined;
-        if (profile) {
-          const templates = profile.sheetTemplates ?? [{ name: "Default", layout: profile.sheetLayout ?? defaultSheetLayout() }];
-          const active = profile.activeSheetTemplate ?? "Default";
-          setSheetTemplates(templates); setActiveSheetTemplate(active);
-          setSheetLayout(templates.find(template => template.name === active)!.layout);
-        }
-      } catch { /* The batch remains usable with the default sheet layout. */ }
-    }
-  }, [restoredCharacter]);
-
   const item = resolveItem(orderForm);
   const crafting = resolveCrafting(orderForm, item);
   const { craftingInput, resultType } = crafting;
 
-  async function copyBatch(kind: "summary" | "sheet", headers = false) {
-    try {
-      await navigator.clipboard.writeText(kind === "summary" ? batchSummary(batchOrders) : batchSheet(batchOrders, sheetLayout, headers));
-      setCopyNotice(kind === "summary" ? "Discord batch copied!" : "Sheet batch copied!");
-      setTimeout(() => setCopyNotice(""), 2000);
-    } catch { batch.setNotice("Could not copy. Select the batch preview and copy it manually."); }
-  }
   const handleGenerate = () => {
     if (modifierNoticeTimer.current !== null) clearTimeout(modifierNoticeTimer.current);
     const error = getOrderError(orderForm, item);
     if (error) {
-      setCopyNotice("");
+      output.clearNotice();
       setModifierNotice(error);
       modifierNoticeTimer.current = setTimeout(() => setModifierNotice(""), 5000);
       return;
@@ -167,151 +102,8 @@ export default function App() {
       batch.submit(craftingInput);
       return;
     }
-    const endDate = calculateEndDate(
-      craftingInput.startDate,
-      craftingInput.setupDays,
-      craftingInput.additionalDays
-    );
-    const summary = formatSummary(craftingInput, resultType, endDate);
-    setOutput(summary);
-    setSheetRow(formatSheetRow(craftingInput, resultType, endDate));
-    setOutputMode("summary");
-    navigator.clipboard.writeText(summary).then(() => {
-      setCopyNotice("Summary copied to clipboard!");
-      setTimeout(() => setCopyNotice(""), 2000);
-    });
+    output.generate(craftingInput, resultType);
   };
-
-  const copySelectedOutput = () => {
-    if (batchActive) { void copyBatch(outputMode); return; }
-    const selected = outputMode === "sheet" ? formatLayoutRow(sheetRow, sheetLayout) : output;
-    if (!selected) return;
-    navigator.clipboard.writeText(selected).then(() => {
-      setCopyNotice(outputMode === "sheet" ? "Sheet row copied to clipboard!" : "Summary copied to clipboard!");
-      setTimeout(() => setCopyNotice(""), 2000);
-    });
-  };
-
-  const copySheetWithHeaders = () => {
-    if (batchActive) { void copyBatch("sheet", true); return; }
-    if (!sheetRow) return;
-    navigator.clipboard.writeText(formatLayoutWithHeaders(sheetRow, sheetLayout)).then(() => {
-      setCopyNotice("Sheet headers and row copied!");
-      setTimeout(() => setCopyNotice(""), 2000);
-    });
-  };
-
-  const updateSheetColumn = (id: SheetLayout[number]["id"], change: Partial<SheetLayout[number]>) => {
-    setLayoutNotice("");
-    setSheetLayout(current => current.map(column => column.id === id ? { ...column, ...change } : column));
-  };
-  const moveSheetColumn = (index: number, direction: -1 | 1) => {
-    const next = [...sheetLayout];
-    const swap = index + direction;
-    if (swap < 0 || swap >= next.length) return;
-    [next[index], next[swap]] = [next[swap], next[index]];
-    setLayoutNotice("");
-    setSheetLayout(next);
-  };
-  const addBlankColumn = () => {
-    const ids = sheetLayout.filter(column => typeof column.id === "string");
-    if (ids.length >= 20) { setLayoutNotice("A layout can have up to 20 blank columns."); return; }
-    const nextId = Math.max(0, ...ids.map(column => Number(String(column.id).slice(6)))) + 1;
-    setSheetLayout([...sheetLayout, { id: `blank-${nextId}`, label: "", enabled: true }]);
-    setLayoutNotice("");
-  };
-  const removeBlankColumn = (id: string) => {
-    setSheetLayout(sheetLayout.filter(column => column.id !== id));
-    setLayoutNotice("");
-  };
-  const selectSheetTemplate = (name: string) => {
-    const current = sheetTemplates.find(template => template.name === activeSheetTemplate);
-    const next = sheetTemplates.find(template => template.name === name);
-    if (!next) return;
-    if (current && JSON.stringify(sheetLayout) !== JSON.stringify(current.layout) &&
-      !window.confirm("Discard unsaved changes to this sheet template?")) return;
-    setLayoutNotice("");
-    try {
-      const text = localStorage.getItem(storageKey);
-      const profiles = text ? parseProfiles(text) : [];
-      const index = profiles.findIndex(profile => profileKey(profile.name) === profileKey(character));
-      if (index >= 0 && profiles[index].sheetTemplates?.some(template => template.name === name)) {
-        profiles[index] = { ...profiles[index], activeSheetTemplate: name, sheetLayout: next.layout };
-        localStorage.setItem(storageKey, serializeProfiles(profiles));
-      }
-    } catch (error) {
-      setLayoutNotice(error instanceof Error ? error.message : "Could not remember the selected template.");
-    }
-    setActiveSheetTemplate(name);
-    setSheetLayout(next.layout);
-  };
-  const deleteSheetTemplate = () => {
-    if (activeSheetTemplate === "Default" ||
-      !window.confirm(`Delete the ${activeSheetTemplate} sheet template?`)) return;
-    try {
-      const remaining = validateSheetTemplates(sheetTemplates.filter(template => template.name !== activeSheetTemplate));
-      const fallback = remaining.find(template => template.name === "Default")!;
-      const text = localStorage.getItem(storageKey);
-      const profiles = text ? parseProfiles(text) : [];
-      const index = profiles.findIndex(profile => profileKey(profile.name) === profileKey(character));
-      if (index >= 0) {
-        profiles[index] = { ...profiles[index], sheetLayout: fallback.layout,
-          sheetTemplates: remaining, activeSheetTemplate: "Default" };
-        localStorage.setItem(storageKey, serializeProfiles(profiles));
-      }
-      setSheetTemplates(remaining);
-      setActiveSheetTemplate("Default");
-      setSheetLayout(fallback.layout);
-      setLayoutNotice("Sheet template deleted.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not delete template."); }
-  };
-  const saveSheetLayout = () => {
-    try {
-      const text = localStorage.getItem(storageKey);
-      const profiles = text ? parseProfiles(text) : [];
-      const key = profileKey(character);
-      const index = profiles.findIndex(profile => profileKey(profile.name) === key);
-      if (!key || index < 0) throw new Error("Save this character first, then save the sheet layout.");
-      const layout = validateSheetLayout(sheetLayout);
-      const templateName = creatingSheetTemplate ? newSheetTemplateName.trim() : activeSheetTemplate;
-      if (creatingSheetTemplate && sheetTemplates.some(template => profileKey(template.name) === profileKey(templateName))) {
-        throw new Error("That template name is already in use.");
-      }
-      const templates = validateSheetTemplates(creatingSheetTemplate
-        ? [...sheetTemplates, { name: templateName, layout }]
-        : sheetTemplates.map(template => template.name === templateName ? { ...template, layout } : template));
-      profiles[index] = { ...profiles[index], sheetLayout: layout,
-        sheetTemplates: templates, activeSheetTemplate: templateName };
-      localStorage.setItem(storageKey, serializeProfiles(profiles));
-      setSheetTemplates(templates);
-      setActiveSheetTemplate(templateName);
-      setCreatingSheetTemplate(false);
-      setNewSheetTemplateName("");
-      setLayoutNotice(`${templateName} template saved for ${profiles[index].name}.`);
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not save layout."); }
-  };
-  const exportSheetLayout = () => {
-    try {
-      const url = URL.createObjectURL(new Blob([serializeSheetLayout(sheetLayout)], { type: "application/json" }));
-      const link = document.createElement("a"); link.href = url; link.download = "pf2e-sheet-layout.json";
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setLayoutNotice("Sheet layout download requested.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not export layout."); }
-  };
-  const importSheetLayout = async (file?: File) => {
-    if (!file) return;
-    try {
-      if (file.size > 100_000) throw new Error("This layout file is too large.");
-      setSheetLayout(parseSheetLayout(await file.text()));
-      setEditingSheetLayout(true);
-      setLayoutNotice("Sheet layout imported. Save it to your character if you want to keep it.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not import layout."); }
-    finally { if (layoutInput.current) layoutInput.current.value = ""; }
-  };
-  const sheetPreviewCells = formatLayoutRow(sheetRow, sheetLayout).split("\t");
-  const displayedOutput = batchActive ? batchSummary(batchOrders) : output;
-  const batchSheetPreview = batchActive && batchOrders.length ? batchSheet(batchOrders, sheetLayout).split("\n") : [];
 
   return (
     <div className="app-container">
@@ -445,18 +237,9 @@ export default function App() {
         >
           <CharacterSection
             fields={orderForm} onChange={updateOrder}
-            sheetLayout={sheetLayout} sheetTemplates={sheetTemplates} activeSheetTemplate={activeSheetTemplate}
-            onSave={profile => { setSheetTemplates(profile.sheetTemplates!); setLayoutNotice(""); }}
-            onLoad={profile => {
-              const templates = profile.sheetTemplates ?? [
-                { name: "Default", layout: profile.sheetLayout ?? defaultSheetLayout() },
-              ];
-              const active = profile.activeSheetTemplate ?? "Default";
-              setSheetTemplates(templates);
-              setActiveSheetTemplate(active);
-              setSheetLayout(templates.find(template => template.name === active)!.layout);
-              setLayoutNotice("");
-            }}
+            sheetLayout={sheets.sheetLayout} sheetTemplates={sheets.sheetTemplates}
+            activeSheetTemplate={sheets.activeSheetTemplate}
+            onSave={sheets.savedProfile} onLoad={sheets.loadProfile}
             batchActive={batchActive} orderCount={batchOrders.length} batchNotice={batch.notice}
             startBatch={batch.start} clearBatch={batch.clear}
           />
@@ -468,7 +251,7 @@ export default function App() {
         </section>
 
         <section className="crafting-results-pane" aria-label="Crafting results">
-        {!batchActive && !displayedOutput && (
+        {!batchActive && !output.snapshot.summary && (
           <p className="workspace-empty">Generate a summary to see your results here.</p>
         )}
         {batchActive && <BatchOrders batch={batch} />}
@@ -478,108 +261,13 @@ export default function App() {
             {modifierNotice}
           </div>
         )}
-        {copyNotice && !modifierNotice && (
+        {output.copyNotice && !modifierNotice && (
           <div className="copied-toast">
-            {copyNotice}
+            {output.copyNotice}
           </div>
         )}
 
-        {displayedOutput && (
-          <div className="output-section">
-            <div className="output-controls">
-              <button type="button" aria-pressed={outputMode === "summary"}
-                onClick={() => setOutputMode("summary")}>Summary</button>
-              <button type="button" aria-pressed={outputMode === "sheet"}
-                onClick={() => setOutputMode("sheet")}>{batchActive ? "Sheet rows" : "Sheet row"}</button>
-              {outputMode === "summary" && <button type="button" onClick={copySelectedOutput}>
-                {batchActive ? "Copy Discord batch" : "Copy summary"}
-              </button>}
-            </div>
-            {outputMode === "summary" ? <pre className="output-pre">{displayedOutput}</pre> : <>
-              <div className="sheet-template-row">
-                <label>Sheet template
-                  <select value={activeSheetTemplate} onChange={e => selectSheetTemplate(e.target.value)}>
-                    {sheetTemplates.map(template => <option key={template.name} value={template.name}>{template.name}</option>)}
-                  </select>
-                </label>
-                <button type="button" onClick={() => { setCreatingSheetTemplate(true); setLayoutNotice(""); }}>New</button>
-                <button type="button" disabled={activeSheetTemplate === "Default"} onClick={deleteSheetTemplate}>Delete</button>
-              </div>
-              {creatingSheetTemplate && <div className="sheet-template-new">
-                <label>New template name
-                  <input type="text" maxLength={50} value={newSheetTemplateName}
-                    onChange={e => setNewSheetTemplateName(e.target.value)} placeholder="e.g. Living World" />
-                </label>
-                <button type="button" onClick={() => { setCreatingSheetTemplate(false); setNewSheetTemplateName(""); }}>Cancel</button>
-              </div>}
-              <div className="sheet-layout-actions">
-                <button type="button" aria-expanded={editingSheetLayout}
-                  onClick={() => setEditingSheetLayout(value => !value)}>
-                  {editingSheetLayout ? "Done editing" : "Edit columns"}
-                </button>
-                {(editingSheetLayout || creatingSheetTemplate) &&
-                  <button type="button" onClick={saveSheetLayout}>Save</button>}
-                {editingSheetLayout && <>
-                  <button type="button" onClick={() => { setSheetLayout(defaultSheetLayout()); setLayoutNotice(""); }}>Reset</button>
-                  <button type="button" onClick={addBlankColumn}>Add blank column</button>
-                </>}
-                <button type="button" onClick={copySelectedOutput}>{batchActive ? "Copy sheet batch" : "Copy sheet row"}</button>
-                <button type="button" onClick={copySheetWithHeaders}>Copy with headers</button>
-                {editingSheetLayout && <>
-                  <button type="button" onClick={exportSheetLayout}>Export layout</button>
-                  <button type="button" onClick={() => layoutInput.current?.click()}>Import layout</button>
-                  <input ref={layoutInput} type="file" accept=".json,application/json" hidden
-                    onChange={e => void importSheetLayout(e.target.files?.[0])} />
-                </>}
-              </div>
-              {layoutNotice && <p className="sheet-layout-notice" role="status">{layoutNotice}</p>}
-              {editingSheetLayout && <div className="sheet-layout-editor" aria-label="Edit sheet columns">
-                {sheetLayout.map((column, index) => <div className="sheet-layout-column" key={column.id}>
-                  <div className="sheet-layout-flags">
-                    <label className="sheet-layout-toggle">
-                      <input type="checkbox" checked={column.enabled}
-                        disabled={column.enabled && sheetLayout.filter(c => c.enabled).length === 1}
-                        onChange={e => updateSheetColumn(column.id, { enabled: e.target.checked })} />
-                      Show
-                    </label>
-                    {isNumericSheetColumn(column.id) && <label className="sheet-layout-toggle">
-                      <input type="checkbox" checked={!!column.negative}
-                        onChange={e => updateSheetColumn(column.id, { negative: e.target.checked })} />
-                      Negative
-                    </label>}
-                  </div>
-                  {typeof column.id === "string"
-                    ? <span className="sheet-layout-blank">Blank column (empty cell)</span>
-                    : <label className="sheet-layout-name">Header
-                        <input type="text" maxLength={60} value={column.label}
-                          onChange={e => updateSheetColumn(column.id, { label: e.target.value })} />
-                      </label>}
-                  <div className="sheet-layout-move">
-                    <button type="button" disabled={index === 0} aria-label={`Move ${column.label || "blank column"} up`}
-                      onClick={() => moveSheetColumn(index, -1)}>↑</button>
-                    <button type="button" disabled={index === sheetLayout.length - 1} aria-label={`Move ${column.label || "blank column"} down`}
-                      onClick={() => moveSheetColumn(index, 1)}>↓</button>
-                    {typeof column.id === "string" && <button type="button" aria-label="Remove blank column"
-                      onClick={() => removeBlankColumn(column.id as string)}>×</button>}
-                  </div>
-                </div>)}
-              </div>}
-              {batchActive ? batchSheetPreview.map((row, orderIndex) => <div className="sheet-preview" key={batchOrders[orderIndex].id} aria-label={`Sheet order ${orderIndex + 1} preview`}>
-                <strong className="batch-preview-title">Order {orderIndex + 1}</strong>
-                {sheetLayout.filter(column => column.enabled).map((column, columnIndex) => <div className="sheet-preview-pair" key={column.id}>
-                  <span className="sheet-preview-label">{column.label || "Blank column"}</span>
-                  <span className="sheet-preview-value">{row.split("\t")[columnIndex]}</span>
-                </div>)}
-              </div>) : <div className="sheet-preview" aria-label="Sheet row preview">
-                {sheetLayout.filter(column => column.enabled).map((column, index) =>
-                  <div className="sheet-preview-pair" key={column.id}>
-                    <span className="sheet-preview-label">{column.label || "Blank column"}</span>
-                    <span className="sheet-preview-value">{sheetPreviewCells[index]}</span>
-                  </div>)}
-              </div>}
-            </>}
-          </div>
-        )}
+        <OutputSection output={output} sheets={sheets} batch={batch} />
 
           <footer className="footer">
           <a
