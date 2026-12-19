@@ -9,7 +9,7 @@ Each phase includes a local commit and a dated evidence entry. Keep the branch s
 - [x] 2.1 Extract catalogue decoding and ranked search. Verify exact, prefix, substring, upgrade and transfer behavior against real items.
 
 ## 3. Character
-- [ ] 3.1 Extract the character fieldset. Check save/load, active layouts and batch locking.
+- [x] 3.1 Extract the character fieldset. Check save/load, active layouts and batch locking.
 
 ## 4. Item
 - [ ] 4.1 Extract item derivation and controls. Check keyboard selection, customization, pricing, transfers, quantity and formula options.

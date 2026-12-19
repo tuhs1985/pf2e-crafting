@@ -1,7 +1,8 @@
-import CharacterSaves from "./CharacterSaves";
+import CharacterSection from "./components/CharacterSection";
+import type { CharacterFields, OrderForm } from "./utils/orderForm";
 import { magicEquipmentKind, magicEquipmentOptions, applyMagicEquipment } from "./utils/magicEquipment";
 import { useState, useRef, useEffect } from "react";
-import type { Proficiency, CraftingInput } from "./utils/crafting";
+import type { CraftingInput } from "./utils/crafting";
 import {
   getProficiencyBonus,
   getResultType,
@@ -23,7 +24,7 @@ import { storageKey, profileKey, parseProfiles, serializeProfiles, validateSheet
   type SheetTemplate } from "./utils/characterProfiles";
 import "./App.css";
 import { BATCH_STORAGE_KEY, parseBatch, orderEndDate, orderConflicts, replaceOrder, nextOrderDefaults,
-  batchSummary, batchSheet, type BatchOrder, type OrderForm } from "./utils/batchOrders";
+  batchSummary, batchSheet, type BatchOrder } from "./utils/batchOrders";
 import { materialRows, materialKind, materialLabel, gradeLabels, findMaterial,
   parseCarriedBulk, applyMaterial } from "./utils/materials";
 
@@ -109,7 +110,10 @@ export default function App() {
   const batchDraftBeforeEdit = useRef<OrderForm | null>(initialBatch.session?.beforeEdit ?? null);
   const [addCraftingFee, setAddCraftingFee] = useState(false);
   const [feeOverride, setFeeOverride] = useState("");
-  const [character, setCharacter] = useState("");
+  const [characterFields, setCharacterFields] = useState<CharacterFields>({
+    character: "", characterLevel: "", proficiency: "trained",
+  });
+  const { character, characterLevel, proficiency } = characterFields;
   const [clientName, setClientName] = useState("");
   const [clientDiscordId, setClientDiscordId] = useState("");
   const [itemName, setItemName] = useState("");
@@ -132,8 +136,6 @@ export default function App() {
   const [formulaOption, setFormulaOption] = useState<"buy" | "work" | "">("");
   const [startDate, setStartDate] = useState(getTodayDateString());
   const [additionalDays, setAdditionalDays] = useState<string>("");
-  const [characterLevel, setCharacterLevel] = useState<string>("");
-  const [proficiency, setProficiency] = useState<Proficiency>("trained");
   const [useAssurance, setUseAssurance] = useState(false);
   const [naturalRoll, setNaturalRoll] = useState<"" | "20" | "1">("");
   const [craftingDC, setCraftingDC] = useState<string>("");
@@ -199,7 +201,7 @@ export default function App() {
   const isStandalone = useIsStandalone();
 
   function restoreOrderForm(form: OrderForm) {
-    setCharacter(form.character); setCharacterLevel(form.characterLevel); setProficiency(form.proficiency);
+    setCharacterFields({ character: form.character, characterLevel: form.characterLevel, proficiency: form.proficiency });
     setClientName(form.clientName); setClientDiscordId(form.clientDiscordId);
     setItemName(form.itemName); setItemLevel(form.itemLevel); setItemRarity(form.itemRarity);
     setItemCategory(form.itemCategory); setItemBulk(form.itemBulk); setItemCost(form.itemCost);
@@ -807,26 +809,12 @@ export default function App() {
           }}
           autoComplete="off"
         >
-          <fieldset className="form-section">
-            <legend>Character</legend>
-          {/* Character name */}
-          <label>
-            Name
-            <input
-              type="text"
-              value={character}
-              readOnly={batchActive && batchOrders.length > 0}
-              onChange={e => setCharacter(e.target.value)}
-              placeholder="Bob the Barbarian"
-            />
-          </label>
-
-          <CharacterSaves name={character} level={characterLevel} proficiency={proficiency} sheetLayout={sheetLayout}
-            loadDisabled={batchActive && batchOrders.length > 0}
-            sheetTemplates={sheetTemplates} activeSheetTemplate={activeSheetTemplate}
+          <CharacterSection
+            fields={characterFields}
+            onChange={patch => setCharacterFields(current => ({ ...current, ...patch }))}
+            sheetLayout={sheetLayout} sheetTemplates={sheetTemplates} activeSheetTemplate={activeSheetTemplate}
             onSave={profile => { setSheetTemplates(profile.sheetTemplates!); setLayoutNotice(""); }}
             onLoad={profile => {
-              setCharacter(profile.name); setCharacterLevel(String(profile.level)); setProficiency(profile.proficiency);
               const templates = profile.sheetTemplates ?? [
                 { name: "Default", layout: profile.sheetLayout ?? defaultSheetLayout() },
               ];
@@ -835,46 +823,13 @@ export default function App() {
               setActiveSheetTemplate(active);
               setSheetLayout(templates.find(template => template.name === active)!.layout);
               setLayoutNotice("");
-            }} />
-
-          {/* Character level and proficiency, same line */}
-          <div className="form-row">
-            <label>
-              Level
-              <input
-                type="number"
-                min={1}
-                value={characterLevel}
-                readOnly={batchActive && batchOrders.length > 0}
-                onChange={e => setCharacterLevel(e.target.value)}
-                placeholder="1"
-              />
-            </label>
-            <label>
-              Proficiency Rank
-              <select
-                value={proficiency}
-                disabled={batchActive && batchOrders.length > 0}
-                onChange={e => setProficiency(e.target.value as Proficiency)}
-              >
-                <option value="trained">Trained</option>
-                <option value="expert">Expert</option>
-                <option value="master">Master</option>
-                <option value="legendary">Legendary</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="batch-toolbar">
-            {batchActive ? <>
-              <button type="button" onClick={clearBatch}>Clear batch</button>
-              <span>Batch: {batchOrders.length} {batchOrders.length === 1 ? "order" : "orders"}</span>
-            </> : <button type="button" onClick={() => {
+            }}
+            batchActive={batchActive} orderCount={batchOrders.length} batchNotice={batchNotice}
+            startBatch={() => {
               setBatchActive(true); setBatchNotice(""); setOutput(""); setSheetRow("");
-            }}>Start batch</button>}
-          </div>
-          {batchNotice && <p className="batch-notice" role="status">{batchNotice}</p>}
-          </fieldset>
+            }}
+            clearBatch={clearBatch}
+          />
           <fieldset className="form-section">
             <legend>Item</legend>
           {/* Item name and level, same line */}

@@ -1,23 +1,11 @@
-import { calculateEndDate, formatSummary, getResultType, type CraftingInput, type Proficiency } from "./crafting";
+import { calculateEndDate, formatSummary, getResultType, type CraftingInput } from "./crafting";
 import { formatSheetRow } from "./sheetOutput";
 import { formatLayoutRow, formatLayoutWithHeaders, type SheetLayout } from "./sheetLayout";
+import type { OrderForm } from "./orderForm";
 
 export const BATCH_STORAGE_KEY = "pf2e-crafting-batch-v1";
 
-// Keep the editable fields as well as the calculated input: customization
-// controls cannot be reconstructed reliably from the resulting item price.
-export interface OrderForm {
-  character: string; characterLevel: string; proficiency: Proficiency;
-  clientName: string; clientDiscordId: string; itemName: string; itemLevel: string;
-  itemRarity: string; itemCategory: string; itemBulk: string; itemCost: string;
-  costModifier: string; useMaterial: boolean; useMagic: boolean; magicIndex: number;
-  useUpgrade: boolean; upgradeChoice: number; runeTransfer: "" | "item" | "runestone";
-  selectedMaterial: string; selectedGrade: string; quantity: number;
-  hasFormula: boolean; formulaOption: "" | "buy" | "work"; startDate: string;
-  additionalDays: string; useAssurance: boolean; naturalRoll: "" | "20" | "1";
-  craftingDC: string; dcAdjustment: string; craftingRoll: string; discordRollLink: string;
-  addCraftingFee: boolean; feeOverride: string;
-}
+// Preserve both editable controls and the calculated snapshot.
 export interface BatchOrder {
   id: string;
   input: CraftingInput;

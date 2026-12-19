@@ -29,3 +29,10 @@ App type check, focused catalogue ESLint and the two catalogue/item browser
 scenarios passed. A separate in-memory comparison matched all 6,010 names,
 prices and upgrade lists to the compressed data, and 18 suggestion queries to
 a reference sort. Original row order determines upgrade indices and tied results.
+
+## 3. Character
+
+Extracted the fieldset with a single character lock condition. The three
+field groups still form the original flat OrderForm on disk. App type check,
+focused lint, 20 profile/batch tests and both browser cases for character
+and batch state passed. The custom layout was present after reload.
