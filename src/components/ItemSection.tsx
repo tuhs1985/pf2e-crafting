@@ -15,19 +15,18 @@ interface Props {
 export default function ItemSection({ fields, item, onChange }: Props) {
   const { itemName, itemLevel, itemCategory, itemBulk, costModifier, quantity, hasFormula, formulaOption } = fields;
   const { effectiveLevel, effectiveCost, effectiveRarity, matchedItem, customized, maxBatch, ammunitionPackSize } = item;
-  const [raritySuggestions, setRaritySuggestions] = useState<string[]>([]);
-  const [showRaritySuggestions, setShowRaritySuggestions] = useState(false);
+  const [openRarity, setOpenRarity] = useState<string | null>(null);
+  const raritySuggestions = openRarity === effectiveRarity && !customized
+    ? getRaritySuggestions(effectiveRarity) : [];
 
   function handleRarityChange(val: string) {
     onChange({ itemRarity: val });
-    const suggestions = getRaritySuggestions(val);
-    setRaritySuggestions(suggestions);
-    setShowRaritySuggestions(!!val && suggestions.length > 0);
+    setOpenRarity(val || null);
   }
 
   function handleRaritySuggestionClick(rarity: string) {
     onChange({ itemRarity: rarity });
-    setShowRaritySuggestions(false);
+    setOpenRarity(null);
   }
 
   return (
@@ -65,14 +64,12 @@ export default function ItemSection({ fields, item, onChange }: Props) {
             onChange={e => handleRarityChange(e.target.value)}
             onFocus={e => {
               if (customized) return;
-              const suggestions = getRaritySuggestions(e.target.value);
-              setRaritySuggestions(suggestions);
-              setShowRaritySuggestions(true);
+              setOpenRarity(e.target.value);
             }}
-            onBlur={() => setTimeout(() => setShowRaritySuggestions(false), 120)}
+            onBlur={() => setTimeout(() => setOpenRarity(null), 120)}
             autoComplete="off"
           />
-          {showRaritySuggestions && (
+          {raritySuggestions.length > 0 && (
             <ul className="autocomplete-suggestions">
               {raritySuggestions.map(rarity => (
                 <li

@@ -54,3 +54,18 @@ copying dozens of fields during restore. Crafting input, roll result, fee
 and cost previews use the same resolved item. App type check, focused lint,
 35 crafting and sheet tests, and all six Edge scenarios passed. The original
 summary, sheet row, modifier warning, Assurance and natural roll checks match.
+
+## 6. Batch
+
+The session hook reads saved state before its first write. Ten Node batch
+tests, five selected Edge scenarios, app types and focused lint passed.
+The new keyboard-submit check first reproduced stale suggestions after a
+draft reset. Binding open lists to their field values closed them on reset
+and also resolved the stale edit list noted in phase 4. Additional checks
+cover correcting overlaps, removing an edit and declining Clear.
+
+Reloaded the original v1 edit, canceled back to the expected draft, and
+matched its sheet preview. The first visual check showed transient list
+content and variable editor pixels. After the list correction, comparing
+both versions in the same Edge process with software rendering and settled
+frames gave 14 identical screenshots and matching editor element bounds.

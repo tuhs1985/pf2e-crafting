@@ -18,7 +18,7 @@ Each phase includes a local commit and a dated evidence entry. Keep the branch s
 - [x] 5.1 Extract crafting controls and input derivation. Verify date, roll, Assurance, fee, estimate and error behavior.
 
 ## 6. Batch
-- [ ] 6.1 Isolate batch management and list rendering. Check overlap, client and date defaults, snapshots, editing, reload and clear.
+- [x] 6.1 Isolate batch management and list rendering. Check overlap, client and date defaults, snapshots, editing, reload and clear.
 
 ## 7. Output
 - [ ] 7.1 Extract summary and spreadsheet presentation, template management and copy operations. Verify single and batch previews, clipboard text and saved layouts.

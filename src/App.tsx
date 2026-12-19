@@ -2,7 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import CharacterSection from "./components/CharacterSection";
 import ItemSection from "./components/ItemSection";
 import CraftingSection from "./components/CraftingSection";
-import { initialOrder, newOrder, type NextOrderDefaults, type OrderForm } from "./utils/orderForm";
+import BatchOrders from "./components/BatchOrders";
+import { useOrderSession } from "./hooks/useOrderSession";
 import { resolveItem } from "./utils/resolveItem";
 import { resolveCrafting, getOrderError } from "./utils/resolveCrafting";
 import { calculateEndDate, formatSummary } from "./utils/crafting";
@@ -12,8 +13,7 @@ import { defaultSheetLayout, formatLayoutRow, formatLayoutWithHeaders, parseShee
 import { storageKey, profileKey, parseProfiles, serializeProfiles, validateSheetTemplates,
   type SheetTemplate } from "./utils/characterProfiles";
 import "./App.css";
-import { BATCH_STORAGE_KEY, parseBatch, orderEndDate, orderConflicts, replaceOrder, nextOrderDefaults,
-  batchSummary, batchSheet, type BatchOrder } from "./utils/batchOrders";
+import { batchSummary, batchSheet } from "./utils/batchOrders";
 
 export function ReturnButton() {
   const [expanded, setExpanded] = useState(false);
@@ -74,27 +74,14 @@ function useIsStandalone() {
 }
 
 export default function App() {
-  const [initialBatch] = useState(() => {
-    try {
-      const saved = localStorage.getItem(BATCH_STORAGE_KEY);
-      return { session: saved ? parseBatch(saved) : null, error: "" };
-    } catch { return { session: null, error: "The saved batch could not be loaded. Start a new batch to replace it." }; }
-  });
-  const [batchActive, setBatchActive] = useState(!!initialBatch.session);
-  const [batchOrders, setBatchOrders] = useState<BatchOrder[]>(initialBatch.session?.orders ?? []);
-  const [editingBatchId, setEditingBatchId] = useState<string | null>(initialBatch.session?.editingId ?? null);
-  const [pendingBatchOrder, setPendingBatchOrder] = useState<BatchOrder | null>(null);
-  const [batchNotice, setBatchNotice] = useState(initialBatch.error);
-  const [batchHydrated, setBatchHydrated] = useState(false);
-  const batchDraftBeforeEdit = useRef<OrderForm | null>(initialBatch.session?.beforeEdit ?? null);
-  const [orderForm, setOrderForm] = useState(initialOrder);
-  const { character } = orderForm;
-  function updateOrder(patch: Partial<OrderForm>) {
-    setOrderForm(current => ({ ...current, ...patch }));
-  }
-
   const [output, setOutput] = useState("");
   const [sheetRow, setSheetRow] = useState("");
+  const { orderForm, updateOrder, restoredCharacter, batch } = useOrderSession(() => {
+    setOutput("");
+    setSheetRow("");
+  });
+  const { character } = orderForm;
+  const { active: batchActive, orders: batchOrders, editingId: editingBatchId } = batch;
   const [sheetLayout, setSheetLayout] = useState<SheetLayout>(defaultSheetLayout);
   const [sheetTemplates, setSheetTemplates] = useState<SheetTemplate[]>([
     { name: "Default", layout: defaultSheetLayout() },
@@ -140,17 +127,11 @@ export default function App() {
   // PWA standalone detection
   const isStandalone = useIsStandalone();
 
-  function restoreOrderForm(form: OrderForm) {
-    setOrderForm(form);
-    setPendingBatchOrder(null);
-  }
-
   useEffect(() => {
-    if (initialBatch.session) {
-      restoreOrderForm(initialBatch.session.draft);
+    if (restoredCharacter !== undefined) {
       try {
         const saved = localStorage.getItem(storageKey);
-        const profile = saved ? parseProfiles(saved).find(p => profileKey(p.name) === profileKey(initialBatch.session!.draft.character)) : undefined;
+        const profile = saved ? parseProfiles(saved).find(p => profileKey(p.name) === profileKey(restoredCharacter)) : undefined;
         if (profile) {
           const templates = profile.sheetTemplates ?? [{ name: "Default", layout: profile.sheetLayout ?? defaultSheetLayout() }];
           const active = profile.activeSheetTemplate ?? "Default";
@@ -159,67 +140,18 @@ export default function App() {
         }
       } catch { /* The batch remains usable with the default sheet layout. */ }
     }
-    setBatchHydrated(true);
-    // Only hydrate once; later edits are owned by the form.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function resetOrderFields(defaults?: NextOrderDefaults) {
-    restoreOrderForm(newOrder(orderForm, defaults));
-  }
+  }, [restoredCharacter]);
 
   const item = resolveItem(orderForm);
   const crafting = resolveCrafting(orderForm, item);
   const { craftingInput, resultType } = crafting;
 
-  const batchDraftJson = JSON.stringify(orderForm);
-  useEffect(() => {
-    if (!batchHydrated || !batchActive) return;
-    try {
-      localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify({ version: 1, orders: batchOrders,
-        draft: JSON.parse(batchDraftJson), editingId: editingBatchId,
-        beforeEdit: batchDraftBeforeEdit.current ?? undefined }));
-    } catch { setBatchNotice("Browser storage is unavailable or full. Keep this tab open until you copy your batch."); }
-  }, [batchActive, batchOrders, editingBatchId, batchHydrated, batchDraftJson]);
-
-  // Calculate result and summary
-  function acceptBatchOrder(order: BatchOrder, allowOverlap = false) {
-    if (!allowOverlap && orderConflicts(order, batchOrders).length > 0) {
-      setPendingBatchOrder(order);
-      return;
-    }
-    const nextOrders = replaceOrder(batchOrders, { ...order, overlapAllowed: allowOverlap });
-    setBatchOrders(nextOrders);
-    if (batchDraftBeforeEdit.current) restoreOrderForm(batchDraftBeforeEdit.current);
-    else resetOrderFields(nextOrderDefaults(nextOrders, order.form));
-    setEditingBatchId(null); batchDraftBeforeEdit.current = null;
-    setBatchNotice("");
-  }
-  function editBatchOrder(order: BatchOrder) {
-    if (editingBatchId && editingBatchId !== order.id && !window.confirm("Discard the current unsaved order edits?")) return;
-    if (!editingBatchId) batchDraftBeforeEdit.current = orderForm;
-    restoreOrderForm(order.form); setEditingBatchId(order.id); setBatchNotice("");
-    document.getElementById("item-name")?.focus();
-  }
-  function cancelBatchEdit() {
-    if (batchDraftBeforeEdit.current) restoreOrderForm(batchDraftBeforeEdit.current);
-    else resetOrderFields();
-    setEditingBatchId(null); batchDraftBeforeEdit.current = null; setPendingBatchOrder(null);
-  }
-  function clearBatch() {
-    if (!window.confirm("Clear this batch and its saved draft?")) return;
-    try { localStorage.removeItem(BATCH_STORAGE_KEY); setBatchNotice(""); }
-    catch { setBatchNotice("The batch was cleared from this tab, but browser storage could not be cleared."); }
-    setBatchActive(false); setBatchOrders([]); setEditingBatchId(null);
-    setPendingBatchOrder(null); batchDraftBeforeEdit.current = null;
-    resetOrderFields(); setOutput(""); setSheetRow("");
-  }
   async function copyBatch(kind: "summary" | "sheet", headers = false) {
     try {
       await navigator.clipboard.writeText(kind === "summary" ? batchSummary(batchOrders) : batchSheet(batchOrders, sheetLayout, headers));
       setCopyNotice(kind === "summary" ? "Discord batch copied!" : "Sheet batch copied!");
       setTimeout(() => setCopyNotice(""), 2000);
-    } catch { setBatchNotice("Could not copy. Select the batch preview and copy it manually."); }
+    } catch { batch.setNotice("Could not copy. Select the batch preview and copy it manually."); }
   }
   const handleGenerate = () => {
     if (modifierNoticeTimer.current !== null) clearTimeout(modifierNoticeTimer.current);
@@ -232,12 +164,7 @@ export default function App() {
     }
     setModifierNotice("");
     if (batchActive) {
-      if (batchOrders.length >= 100 && !editingBatchId) {
-        setBatchNotice("This batch is full (100 orders). Copy it and start a new batch.");
-        return;
-      }
-      acceptBatchOrder({ id: editingBatchId ?? crypto.randomUUID(), input: structuredClone(craftingInput),
-        form: structuredClone(orderForm), overlapAllowed: false });
+      batch.submit(craftingInput);
       return;
     }
     const endDate = calculateEndDate(
@@ -385,7 +312,6 @@ export default function App() {
   const sheetPreviewCells = formatLayoutRow(sheetRow, sheetLayout).split("\t");
   const displayedOutput = batchActive ? batchSummary(batchOrders) : output;
   const batchSheetPreview = batchActive && batchOrders.length ? batchSheet(batchOrders, sheetLayout).split("\n") : [];
-  const pendingConflicts = pendingBatchOrder ? orderConflicts(pendingBatchOrder, batchOrders) : [];
 
   return (
     <div className="app-container">
@@ -510,7 +436,7 @@ export default function App() {
         <section className="crafting-entry-pane" aria-label="Crafting form">
         <form
           className="form-card"
-          onChangeCapture={() => { if (pendingBatchOrder) setPendingBatchOrder(null); }}
+          onChangeCapture={batch.dismissOverlap}
           onSubmit={e => {
             e.preventDefault();
             handleGenerate();
@@ -531,16 +457,13 @@ export default function App() {
               setSheetLayout(templates.find(template => template.name === active)!.layout);
               setLayoutNotice("");
             }}
-            batchActive={batchActive} orderCount={batchOrders.length} batchNotice={batchNotice}
-            startBatch={() => {
-              setBatchActive(true); setBatchNotice(""); setOutput(""); setSheetRow("");
-            }}
-            clearBatch={clearBatch}
+            batchActive={batchActive} orderCount={batchOrders.length} batchNotice={batch.notice}
+            startBatch={batch.start} clearBatch={batch.clear}
           />
           <ItemSection fields={orderForm} item={item} onChange={updateOrder} />
           <CraftingSection fields={orderForm} crafting={crafting} onChange={updateOrder} />
           <button type="submit">{batchActive ? editingBatchId ? "Save order changes" : "Add to batch" : "Generate Summary"}</button>
-          {editingBatchId && <button type="button" className="batch-cancel" onClick={cancelBatchEdit}>Cancel edit</button>}
+          {editingBatchId && <button type="button" className="batch-cancel" onClick={batch.cancelEdit}>Cancel edit</button>}
         </form>
         </section>
 
@@ -548,38 +471,7 @@ export default function App() {
         {!batchActive && !displayedOutput && (
           <p className="workspace-empty">Generate a summary to see your results here.</p>
         )}
-        {batchActive && <section className="batch-card" aria-label="Batch orders">
-          <fieldset className="form-section batch-orders">
-          <legend>{editingBatchId ? "Batch orders — editing" : "Batch orders"}</legend>
-          {!batchOrders.length && <p>Use Add to batch on the crafting form. This batch and draft stay in this browser until cleared.</p>}
-          {pendingBatchOrder && <div className="batch-conflict" role="alert">
-            <p>This order overlaps:</p>
-            <ul>{pendingConflicts.map(order => <li key={order.id}>{order.input.itemName}: {order.input.startDate} to {orderEndDate(order.input)}</li>)}</ul>
-            <div className="batch-actions">
-              <button type="button" onClick={() => { setPendingBatchOrder(null); document.getElementById("craft-start-date")?.focus(); }}>Edit dates</button>
-              <button type="button" onClick={() => acceptBatchOrder(pendingBatchOrder, true)}>Add anyway</button>
-            </div>
-          </div>}
-          <ol>{batchOrders.map((order, index) => {
-            const conflicts = orderConflicts(order, batchOrders);
-            return <li key={order.id} className={editingBatchId === order.id ? "batch-order editing" : "batch-order"}>
-              <strong>{index + 1}. {order.input.quantity} × {order.input.itemName}</strong>
-              <span>{order.input.clientName || (order.input.clientDiscordId ? `Discord ID ${order.input.clientDiscordId}` : "No client")}</span>
-              <span>{order.input.startDate} to {orderEndDate(order.input)}</span>
-              {conflicts.length > 0 && <span className="batch-overlap">{order.overlapAllowed ? "Overlap allowed" : "Overlaps an allowed order"}</span>}
-              <div className="batch-actions">
-                <button type="button" onClick={() => editBatchOrder(order)}>Edit</button>
-                <button type="button" onClick={() => {
-                  if (!window.confirm(`Remove ${order.input.itemName} from this batch?`)) return;
-                  setBatchOrders(current => current.filter(existing => existing.id !== order.id));
-                  if (editingBatchId === order.id) cancelBatchEdit();
-                  setPendingBatchOrder(null);
-                }}>Remove</button>
-              </div>
-            </li>;
-          })}</ol>
-          </fieldset>
-        </section>}
+        {batchActive && <BatchOrders batch={batch} />}
 
         {modifierNotice && (
           <div className="copied-toast" role="alert" style={{ width: "min(24rem, 80vw)", boxSizing: "border-box", overflowWrap: "anywhere" }}>

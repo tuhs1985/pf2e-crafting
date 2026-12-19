@@ -197,6 +197,7 @@ test('batch locks character, handles overlaps, restores edits and copies both fo
   await transfer.selectOption('runestone');
   await client.fill('Other');
   await click('Edit');
+  assert.equal(await page.locator('.autocomplete-suggestions').count(), 0);
   await item.fill('Longsword');
   await page.reload();
   await click('Save order changes');
@@ -222,6 +223,35 @@ test('batch locks character, handles overlaps, restores edits and copies both fo
   await click('Clear batch');
   assert.equal(await button('Load').isEnabled(), true);
   assert.equal(await page.evaluate(() => localStorage.getItem('pf2e-crafting-batch-v1')), null);
+});
+
+test('overlap correction, removing an edit, and declining clear preserve the working draft', async t => {
+  const { page, item, date, click } = await workspace(t);
+  await click('Start batch');
+  await date.fill('2026-12-19');
+  await item.fill('Longsword');
+  await item.press('Enter');
+  assert.equal(await item.inputValue(), '');
+  assert.equal(await page.locator('.autocomplete-suggestions').count(), 0);
+  await item.fill('Bastard Sword');
+  await date.fill('2026-12-19');
+  await click('Add to batch');
+  await click('Edit dates');
+  assert.equal(await date.evaluate(input => input === document.activeElement), true);
+  await date.fill('2026-12-20');
+  await click('Add to batch');
+  await item.fill('Arrows');
+  const orders = page.locator('.batch-order');
+  await orders.first().getByText('Edit', { exact: true }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await orders.first().getByText('Remove', { exact: true }).click();
+  assert.equal(await item.inputValue(), 'Arrows');
+  page.once('dialog', dialog => dialog.dismiss());
+  await click('Clear batch');
+  await page.reload();
+  assert.equal(await item.inputValue(), 'Arrows');
+  assert.equal(await orders.count(), 1);
+  assert.match(await orders.innerText(), /Bastard Sword/);
 });
 
 test('workspace keeps one form and the selected output across the 830px boundary', async t => {

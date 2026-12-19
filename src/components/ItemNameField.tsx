@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { getItemSuggestions, type ItemDbEntry } from "../utils/itemCatalog";
 import { itemSelection } from "../utils/resolveItem";
 import type { ItemFields } from "../utils/orderForm";
@@ -9,26 +9,26 @@ interface Props {
 }
 
 export default function ItemNameField({ itemName, onChange }: Props) {
-  const [itemSuggestions, setItemSuggestions] = useState<ItemDbEntry[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
+  // Replacing the draft must close suggestions belonging to the previous order.
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const itemSuggestions = useMemo(() => getItemSuggestions(itemName), [itemName]);
+  const showSuggestions = openFor === itemName && itemSuggestions.length > 0;
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
 
   function handleItemNameChange(value: string) {
     onChange(itemSelection(itemName, value));
-    const matches = getItemSuggestions(value);
-    setItemSuggestions(matches);
-    setShowSuggestions(matches.length > 0);
+    setOpenFor(value);
     setActiveSuggestionIndex(-1);
   }
 
   function handleSuggestionClick(item: ItemDbEntry) {
     onChange(itemSelection(itemName, item.name, item));
-    setShowSuggestions(false);
+    setOpenFor(null);
     setActiveSuggestionIndex(-1);
   }
 
   function handleItemNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!showSuggestions || itemSuggestions.length === 0) return;
+    if (!showSuggestions) return;
 
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -46,7 +46,7 @@ export default function ItemNameField({ itemName, onChange }: Props) {
         handleSuggestionClick(itemSuggestions[activeSuggestionIndex]);
       }
     } else if (e.key === "Escape") {
-      setShowSuggestions(false);
+      setOpenFor(null);
       setActiveSuggestionIndex(-1);
     }
   }
@@ -58,10 +58,8 @@ export default function ItemNameField({ itemName, onChange }: Props) {
         type="text"
         value={itemName}
         onChange={e => handleItemNameChange(e.target.value)}
-        onBlur={() => setTimeout(() => setShowSuggestions(false), 100)}
-        onFocus={() => {
-          if (itemSuggestions.length > 0) setShowSuggestions(true);
-        }}
+        onBlur={() => setTimeout(() => setOpenFor(null), 100)}
+        onFocus={() => setOpenFor(itemName)}
         onKeyDown={handleItemNameKeyDown}
         autoComplete="off"
       />
