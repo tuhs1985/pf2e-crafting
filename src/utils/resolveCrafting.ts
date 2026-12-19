@@ -70,7 +70,7 @@ export function resolveCrafting(form: OrderForm, item: ResolvedItem) {
     const costs = calculateOrderCosts(craftingInput, resultType);
     return {
       ...preview,
-      minimumEstimate: showEstimate ? minimumCostEstimate(craftingInput, resultType) : null,
+      minimumEstimate: showEstimate ? minimumCostEstimate(craftingInput, resultType, costs) : null,
       automaticFee: costs.totalReduction / 100,
       currentOrderCost: costs.finalCost,
     };

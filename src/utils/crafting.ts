@@ -375,9 +375,11 @@ export function calculateOrderCosts(input: CraftingInput, resultType: string) {
 }
 
 // Total additional days from the end of setup, not days remaining after the input.
-export function minimumCostEstimate(input: CraftingInput, resultType: string) {
+export function minimumCostEstimate(
+  input: CraftingInput, resultType: string, costs?: ReturnType<typeof calculateOrderCosts>,
+) {
   if (resultType !== "Success" && resultType !== "Critical Success") return null;
-  const { baseCostCopper, minCostCopper, formulaCost, runestoneCostCopper } = calculateOrderCosts(input, resultType);
+  const { baseCostCopper, minCostCopper, formulaCost, runestoneCostCopper } = costs ?? calculateOrderCosts(input, resultType);
   const daily = getEarnIncomeReduction(input.characterLevel, input.proficiency, resultType);
   if (![baseCostCopper, minCostCopper, formulaCost, daily].every(Number.isFinite) || daily < 0) return null;
   if (minCostCopper > 0 && daily === 0) return null;
@@ -411,13 +413,36 @@ export function formatItemQuantity(input: CraftingInput): string {
     : `${input.quantity} x ${input.itemName}`;
 }
 
-// Format the crafting summary with percent-aware cost modifier
+function isFailure(result: string) {
+  return result === "Failure" || result === "Critical Failure";
+}
+
+// Failed attempts spend setup days only. A supplied end date describes a successful order.
+export function completionDate(input: CraftingInput, result: string, plannedEnd?: string) {
+  if (isFailure(result)) return calculateEndDate(input.startDate, input.setupDays, 0);
+  return plannedEnd ?? calculateEndDate(input.startDate, input.setupDays, input.additionalDays);
+}
+
+// A failure can still incur formula, runestone and lost material costs.
+// Both output formats charge the same fee against the actual expenditure.
+export function orderCharges(input: CraftingInput, result: string) {
+  const costs = calculateOrderCosts(input, result);
+  const { baseCostCopper, formulaCost, runestoneCostCopper, totalReduction, finalCost } = costs;
+  const failed = isFailure(result);
+  const suppliedCopper = baseCostCopper / 2;
+  const lostCopper = result === "Critical Failure" ? suppliedCopper / 10 : 0;
+  const spent = failed ? normalizeMoney((formulaCost + runestoneCostCopper + lostCopper) / 100) : finalCost;
+  const fee = input.craftingFee ? input.craftingFee.overrideGp ?? normalizeMoney(totalReduction / 100) : null;
+  const totalCharged = fee === null ? null : normalizeMoney(spent + fee);
+  return { costs, failed, lostCopper, recoverableCopper: suppliedCopper - lostCopper, spent, fee, totalCharged };
+}
+
 export function formatSummary(
   input: CraftingInput,
   resultType: string,
-  endDate: string
+  endDate?: string
 ): string {
-  const failed = resultType === "Failure" || resultType === "Critical Failure";
+  const { costs, failed, lostCopper, recoverableCopper, spent, fee, totalCharged } = orderCharges(input, resultType);
   const material = input.preciousMaterial;
   const activity = input.runeTransfer
     ? `Transfer ${input.quantity} x ${input.itemName} ${input.runeTransfer === "runestone" ? "to a runestone" : `onto ${input.runeTransferTarget ?? "an item"}`}`
@@ -428,7 +453,7 @@ export function formatSummary(
   const hasClient = !!(input.clientName?.trim() || input.clientDiscordId?.trim());
   const activityWithClient = hasClient
     ? `${activity} for ${formatClientForActivity(input.clientName, input.clientDiscordId)}` : activity;
-  const { baseCostCopper, totalReduction, formulaCost, runestoneCostCopper, finalCost } = calculateOrderCosts(input, resultType);
+  const { totalReduction, formulaCost, runestoneCostCopper } = costs;
   // Only show reduction if any
   const reductionStr =
     totalReduction > 0
@@ -443,33 +468,23 @@ export function formatSummary(
 
   // Format days as MM/dd-MM/dd (show single date if same day)
   let daysStr = formatMMDD(input.startDate);
-  const endMMDD = formatMMDD(failed
-    ? calculateEndDate(input.startDate, input.setupDays, 0)
-    : endDate);
+  const endMMDD = formatMMDD(completionDate(input, resultType, endDate));
   if (endMMDD && endMMDD !== daysStr) {
     daysStr += `-${endMMDD}`;
   }
 
-  // If buying formula, show as "(includes +X gp for formula)"
-  let costLine = `**Cost:** ${finalCost} gp${reductionStr}`;
-  if (formulaCost > 0) {
-    costLine = `**Cost:** ${finalCost} gp (includes +${formulaCost/100} gp for formula)${reductionStr}`;
-  }
-  if (runestoneCostCopper > 0) costLine += ` (includes ${normalizeMoney(runestoneCostCopper / 100)} gp for runestone)`;
-
+  const gold = (copper: number) => normalizeMoney(copper / 100);
+  let costLine = `**Cost:** ${spent} gp`;
   if (failed) {
-    // Assume the standard upfront materials: half the adjusted batch price.
-    // Failed attempts never spend the remaining price or additional work days.
-    const suppliedCopper = baseCostCopper / 2;
-    const lostCopper = resultType === "Critical Failure" ? suppliedCopper / 10 : 0;
-    const recoverableCopper = suppliedCopper - lostCopper;
-    const gold = (copper: number) => normalizeMoney(copper / 100);
-    costLine = `**Cost:** ${gold(lostCopper + formulaCost + runestoneCostCopper)} gp`;
     if (formulaCost > 0) {
       costLine += ` (includes +${gold(formulaCost)} gp for formula; formula retained)`;
     }
     costLine += `\n**Materials:** ${gold(lostCopper)} gp lost; ${gold(recoverableCopper)} gp recoverable`;
     if (runestoneCostCopper > 0) costLine += `\n**Runestone:** ${gold(runestoneCostCopper)} gp purchased`;
+  } else {
+    if (formulaCost > 0) costLine += ` (includes +${formulaCost / 100} gp for formula)`;
+    costLine += reductionStr;
+    if (runestoneCostCopper > 0) costLine += ` (includes ${gold(runestoneCostCopper)} gp for runestone)`;
   }
 
   if (material) {
@@ -480,14 +495,10 @@ export function formatSummary(
       : ` (includes at least ${amount})`;
   }
 
-  if (input.craftingFee) {
-    const fee = input.craftingFee.overrideGp ?? normalizeMoney(totalReduction / 100);
+  if (fee !== null) {
     if (!Number.isFinite(fee) || fee < 0) throw new Error("Enter a nonnegative crafting fee in gp.");
-    const spent = failed
-      ? normalizeMoney((formulaCost + runestoneCostCopper + (resultType === "Critical Failure" ? baseCostCopper / 20 : 0)) / 100)
-      : finalCost;
     costLine += `\n**Crafting fee:** ${normalizeMoney(fee)} gp`;
-    costLine += `\n**Total charged:** ${normalizeMoney(spent + fee)} gp`;
+    costLine += `\n**Total charged:** ${totalCharged} gp`;
   }
 
   return (

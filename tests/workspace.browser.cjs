@@ -179,6 +179,31 @@ test('character and sheet templates survive reload and copy with custom columns'
   assert.equal(await copied(), custom);
 });
 
+test('character backup round trip and notice dismissal keep the clicked field focused', async t => {
+  const { page, click, name, level, item } = await workspace(t);
+  await name.fill('Cora');
+  await level.fill('7');
+  await click('Save');
+  await page.getByText('Saved Cora.', { exact: true }).waitFor();
+  await item.click();
+  await page.getByText('Saved Cora.', { exact: true }).waitFor({ state: 'hidden' });
+  assert.equal(await item.evaluate(input => input === document.activeElement), true);
+  const downloadEvent = page.waitForEvent('download');
+  await click('Export');
+  const backup = await downloadEvent;
+  assert.equal(backup.suggestedFilename(), 'pf2e-characters.json');
+  await click('Delete');
+  page.once('dialog', dialog => dialog.accept());
+  await click('Delete character');
+  await name.fill('Unsaved');
+  await page.locator('.character-saves input[type=file]').setInputFiles(await backup.path());
+  await page.getByText(/Imported 1 character/).waitFor();
+  await click('Load');
+  await click('Load character');
+  assert.equal(await name.inputValue(), 'Cora');
+  assert.equal(await level.inputValue(), '7');
+});
+
 test('sheet edits, import and export keep the generated snapshot and column order', async t => {
   const { page, item, click, copied, name, level, roll, date } = await workspace(t);
   await name.fill('Finn');

@@ -1,4 +1,4 @@
-import { calculateEndDate, formatSummary, getResultType, type CraftingInput } from "./crafting";
+import { calculateEndDate, completionDate, formatSummary, getResultType, type CraftingInput } from "./crafting";
 import { formatSheetRow } from "./sheetOutput";
 import { formatLayoutRow, formatLayoutWithHeaders, type SheetLayout } from "./sheetLayout";
 import type { OrderForm } from "./orderForm";
@@ -29,8 +29,7 @@ export function validDate(value: string): boolean {
 
 export function orderEndDate(input: CraftingInput): string {
   const result = getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll);
-  const failed = result === "Failure" || result === "Critical Failure";
-  return calculateEndDate(input.startDate, input.setupDays, failed ? 0 : input.additionalDays);
+  return completionDate(input, result);
 }
 
 export function nextOrderDefaults(orders: readonly BatchOrder[], client: Pick<OrderForm, "clientName" | "clientDiscordId">) {
@@ -51,9 +50,11 @@ export function nextOrderDefaults(orders: readonly BatchOrder[], client: Pick<Or
 export function orderConflicts(candidate: BatchOrder, orders: BatchOrder[]): BatchOrder[] {
   const end = orderEndDate(candidate.input);
   if (!validDate(candidate.input.startDate) || !validDate(end)) return [];
-  return orders.filter(order => order.id !== candidate.id &&
-    validDate(order.input.startDate) && validDate(orderEndDate(order.input)) &&
-    candidate.input.startDate <= orderEndDate(order.input) && order.input.startDate <= end);
+  return orders.filter(order => {
+    if (candidate.id === order.id || !validDate(order.input.startDate)) return false;
+    const otherEnd = orderEndDate(order.input);
+    return validDate(otherEnd) && candidate.input.startDate <= otherEnd && order.input.startDate <= end;
+  });
 }
 
 export function replaceOrder(orders: BatchOrder[], order: BatchOrder): BatchOrder[] {
@@ -64,12 +65,12 @@ export function replaceOrder(orders: BatchOrder[], order: BatchOrder): BatchOrde
 
 export function batchSummary(orders: BatchOrder[]): string {
   return orders.map(({ input }) => formatSummary(input,
-    getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll), orderEndDate(input)).trim()).join("\n\n");
+    getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll)).trim()).join("\n\n");
 }
 
 export function batchSheet(orders: BatchOrder[], layout: SheetLayout, headers = false): string {
   return orders.map(({ input }, index) => {
-    const row = formatSheetRow(input, getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll), orderEndDate(input));
+    const row = formatSheetRow(input, getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll));
     return headers && index === 0 ? formatLayoutWithHeaders(row, layout) : formatLayoutRow(row, layout);
   }).join("\n");
 }
@@ -133,7 +134,7 @@ function readInput(value: unknown): CraftingInput {
   }
   // Formatter checks modifiers and fee values too, before anything reaches the UI.
   if (input.startDate && !validDate(orderEndDate(input))) throw new Error("Invalid saved duration.");
-  formatSummary(input, getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll), orderEndDate(input));
+  formatSummary(input, getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll));
   const clean: Record<string, unknown> = {};
   for (const key of ["character", "clientName", "clientDiscordId", "discordRollLink", "itemName", "itemLevel",
     "itemRarity", "itemCategory", "itemBulk", "itemCost", "runeTransfer", "runeTransferTarget", "runestoneCost",

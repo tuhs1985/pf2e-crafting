@@ -1,3 +1,23 @@
+# Maintainability review - 2026-12-19
+
+The eight [OpenSpec phases](openspec/changes/refactor-crafting-workspace/tasks.md)
+are complete locally on `refactor/maintainability`, based on `e3bbac9`.
+The [repository map](docs/REPOSITORY-MAP.md) identifies the new components,
+hooks and calculation modules. Existing saves and sheet layouts use their
+original formats. Replacing a draft now also dismisses stale suggestions.
+
+Robert will review locally with `npm run dev`. Try a rune upgrade, then start
+a batch, edit an earlier order with a partially filled next order, reload and
+cancel the edit. Compare Discord and sheet output and try resizing across
+830px. Leave the change open and wait for explicit release instructions.
+
+- Git has one local commit per phase. The pre-existing AGENTS.md, workflow
+  edits and attachment directories remain outside those commits.
+- [Verification](docs/verification/2026-12-19-maintainability.md) covers the
+  original release, automated checks, browser comparison and offline preview.
+- Independent review and physical phone testing remain open. Repository-wide
+  lint still reports eight upstream errors. No push, merge or deployment.
+
 # Form fixes checkpoint - 2026-12-19
 
 Local changes on ce65318 reset transfers on item changes, preserve the unfinished

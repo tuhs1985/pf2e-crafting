@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useInteractionNotice } from './hooks/useNotice';
+import { readProfiles, writeProfiles, downloadJson } from './utils/profileStorage';
 import type { Proficiency } from './utils/crafting';
-import { type CharacterProfile, type SheetTemplate, storageKey, profileKey, validateProfile, parseProfiles,
+import { type CharacterProfile, type SheetTemplate, profileKey, validateProfile, parseProfiles,
   serializeProfiles, mergeProfiles } from './utils/characterProfiles';
 import type { SheetLayout } from './utils/sheetLayout';
 
@@ -12,41 +14,10 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
   const [picker, setPicker] = useState<'load' | 'delete' | null>(null);
   const [profiles, setProfiles] = useState<CharacterProfile[]>([]);
   const [selected, setSelected] = useState('');
-  const [notice, updateNotice] = useState('');
-  const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function setNotice(message: string) {
-    if (dismissTimer.current !== null) clearTimeout(dismissTimer.current);
-    dismissTimer.current = null;
-    updateNotice(message);
-  }
+  const [notice, setNotice] = useInteractionNotice();
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const dismiss = () => {
-      if (dismissTimer.current !== null) return;
-      dismissTimer.current = setTimeout(() => {
-        dismissTimer.current = null;
-        updateNotice('');
-      }, 0);
-    };
-    // Capture catches interactions throughout the app, including nested scrollers.
-    // The action that creates a notice has already passed this capture phase.
-    // Wait until clicks/key actions finish before collapsing the message space.
-    // A new notice from that action cancels dismissal of the previous one.
-    const events = ['click', 'keyup', 'input', 'change', 'scroll', 'wheel', 'touchmove'];
-    for (const event of events) document.addEventListener(event, dismiss, { capture: true, passive: true });
-    return () => {
-      if (dismissTimer.current !== null) clearTimeout(dismissTimer.current);
-      dismissTimer.current = null;
-      for (const event of events) document.removeEventListener(event, dismiss, true);
-    };
-  }, [notice]);
-  function read() {
-    const text = localStorage.getItem(storageKey);
-    return text ? parseProfiles(text) : [];
-  }
   function write(next: CharacterProfile[]) {
-    localStorage.setItem(storageKey, serializeProfiles(next));
+    writeProfiles(next);
     setProfiles(next);
     setPicker(null);
   }
@@ -60,7 +31,7 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
       ? { ...template, layout: sheetLayout } : template);
     const profile = validateProfile({ name, level: Number(level), proficiency, sheetLayout,
       sheetTemplates: templates, activeSheetTemplate });
-    const current = read();
+    const current = readProfiles();
     const replacing = current.filter(p => profileKey(p.name) === profileKey(profile.name));
     if (replacing.length && !window.confirm(`Overwrite saved character${replacing.length > 1 ? 's' : ''}: ${replacing.map(p => p.name).join(', ')}?`)) return;
     write(mergeProfiles(current, [profile]));
@@ -69,13 +40,13 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
     setNotice(`Saved ${profile.name}.`);
   }); }
   function openPicker(mode: 'load' | 'delete') { attempt(() => {
-    const current = read();
+    const current = readProfiles();
     if (!current.length) { setPicker(null); setNotice('No saved characters yet.'); return; }
     setProfiles(current); setSelected(current.some(p => profileKey(p.name) === loaded) ? loaded! : profileKey(current[0].name));
     setPicker(mode); setNotice('');
   }); }
   function choose() { attempt(() => {
-    const current = read();
+    const current = readProfiles();
     const profile = current.find(p => profileKey(p.name) === selected);
     if (!profile) { setPicker(null); setNotice('That save is no longer available. Open the list again.'); return; }
     if (picker === 'load') {
@@ -88,12 +59,9 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
     }
   }); }
   function exportAll() { attempt(() => {
-    const current = read();
+    const current = readProfiles();
     if (!current.length) { setNotice('Save a character before exporting.'); return; }
-    const url = URL.createObjectURL(new Blob([serializeProfiles(current)], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'pf2e-characters.json';
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    downloadJson('pf2e-characters.json', serializeProfiles(current));
     setNotice('Character backup download requested. Check your Downloads.');
   }); }
   async function importFile(file?: File) {
@@ -101,7 +69,7 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
     try {
       if (file.size > 1024 * 1024) throw new Error('This backup is too large (maximum 1 MB).');
       const incoming = parseProfiles(await file.text());
-      const current = read();
+      const current = readProfiles();
       const existingNames = new Set(current.map(p => profileKey(p.name)));
       const conflicts = incoming.filter(p => existingNames.has(profileKey(p.name)));
       if (conflicts.length && !window.confirm(`Replace ${conflicts.length} saved character(s) with matching names? Cancel keeps all saves unchanged.`)) return;

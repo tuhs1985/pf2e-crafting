@@ -77,3 +77,35 @@ scenarios passed. Added an export, reset, import and template deletion
 case before extraction. Verified a reordered row and header still describe
 the submitted item after editing the form. Copy and preview now share the
 same formatted data. The editor state stays mounted across tab changes.
+
+## 8. Integration
+
+The coordinator in App.tsx went from 1,553 lines at `e3bbac9` to 78. Both
+output formats share completion dates and charges, and both save controls
+share profile storage and notification handling. The header and footer have
+their own component file. No CSS, equipment, dependency, storage key or
+backup format changes were required.
+
+- All 107 Node tests and nine headless Edge scenarios passed. App TypeScript,
+  `eslint src`, strict OpenSpec validation and whitespace checks passed.
+  The full `npm run lint` still reports eight errors under `upstream/pf2e`.
+  The app's former TypeScript suppression is gone.
+- Compared the released code and branch in memory across 7,776 cases covering
+  outcomes, prices, modifiers, rune transfers, fees, formulas and quantities.
+  Discord summaries, sheet rows, estimates and completion dates matched.
+  A 62-order batch matched for Discord and for sheets with headers.
+- All 14 settled Edge screenshots matched the release, including expanded
+  and collapsed instructions at the six baseline widths, batch and editor.
+- `npm run build -- --outDir node_modules/.tmp/crafting-review-e3bbac9`
+  passed without replacing the shared dist folder. Vite retained the large
+  chunk warning (781.57 kB before gzip, 163.27 kB after).
+- In a local production preview, Edge's service worker controlled an offline
+  reload with a disposable character and mid-edit batch from the release.
+  Cancel restored the unfinished order, including the client, date and rune.
+  Sheet preview and captured copy text matched. After resizing from 390 to
+  860 CSS pixels, both panes scrolled independently under the shared header.
+
+The browser checks used emulation, a simulated standalone flag and an isolated
+clipboard. No physical phone, installed PWA or native clipboard test was run.
+No independent reviewer participated. The branch awaits Robert's review.
+No push, merge, deployment or OpenSpec archive was performed.

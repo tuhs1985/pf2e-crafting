@@ -124,3 +124,19 @@ test('text is one cell and cannot become a spreadsheet formula', () => {
   assert.equal(row[2], "'=SUM(1,1) next");
   assert.equal(row[3], "1 x @cmd other (from Striking (Greater))");
 });
+
+test('summary and sheet agree on failed transfers, material loss and override fees', () => {
+  const transfer = {
+    ...input, upgradeFrom: undefined, itemCost: 65, runeTransfer: 'runestone', runestoneCost: 3,
+    quantity: 2, setupDays: 2, craftingFee: { overrideGp: 2.25 },
+  };
+  for (const [result, spent, charged] of [['Failure', '6', '8.25'], ['Critical Failure', '6.65', '8.9']]) {
+    const cells = formatSheetRow(transfer, result, '2026-10-01').split('\t');
+    const summary = crafting.formatSummary(transfer, result, '2026-10-01');
+    assert.equal(cells[1], '2026-09-28');
+    assert.deepEqual(cells.slice(12), [spent, '2.25', charged]);
+    assert.ok(summary.includes('**Days:** 09/27-09/28'));
+    assert.ok(summary.includes('**Cost:** ' + spent + ' gp'));
+    assert.ok(summary.includes('**Total charged:** ' + charged + ' gp'));
+  }
+});

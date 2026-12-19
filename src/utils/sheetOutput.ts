@@ -1,4 +1,4 @@
-import { calculateEndDate, calculateOrderCosts, formatItemQuantity, type CraftingInput, type ResultType } from "./crafting";
+import { completionDate, orderCharges, formatItemQuantity, type CraftingInput, type ResultType } from "./crafting";
 import { DEFAULT_SHEET_COLUMNS } from "./sheetLayout";
 
 // Matches the supplied spreadsheet. The copied row contains values only.
@@ -11,9 +11,8 @@ function safeCell(value: string | number): string {
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
 }
 
-export function sheetCells(input: CraftingInput, result: ResultType, endDate: string): string[] {
-  const failed = result === "Failure" || result === "Critical Failure";
-  const date = failed ? calculateEndDate(input.startDate, input.setupDays, 0) : endDate;
+export function sheetCells(input: CraftingInput, result: ResultType, endDate?: string): string[] {
+  const date = completionDate(input, result, endDate);
   const dcParts = [
     input.itemRarity.toLowerCase() === "common" ? "" : input.itemRarity,
     input.dcAdjustment ? `Custom ${input.dcAdjustment > 0 ? "+" : ""}${input.dcAdjustment}` : "",
@@ -23,13 +22,7 @@ export function sheetCells(input: CraftingInput, result: ResultType, endDate: st
     : input.upgradeFrom
     ? `${input.quantity} x ${input.itemName} (from ${input.upgradeFrom})`
     : formatItemQuantity(input);
-  const costs = calculateOrderCosts(input, result);
-  const money = (value: number) => Number(value.toFixed(8));
-  const cost = failed
-    ? money((costs.formulaCost + costs.runestoneCostCopper + (result === "Critical Failure" ? costs.baseCostCopper / 20 : 0)) / 100)
-    : costs.finalCost;
-  const fee = input.craftingFee
-    ? input.craftingFee.overrideGp ?? money(costs.totalReduction / 100) : null;
+  const { spent, fee, totalCharged } = orderCharges(input, result);
 
   return [
     input.runeTransfer ? "Transfer" : input.upgradeFrom ? "Upgrade" : "Crafting",
@@ -44,12 +37,12 @@ export function sheetCells(input: CraftingInput, result: ResultType, endDate: st
     String(input.craftingRoll),
     input.clientName?.trim() || input.clientDiscordId?.trim() || "None",
     input.discordRollLink?.trim() || "",
-    String(cost),
+    String(spent),
     fee === null ? "" : String(fee),
-    fee === null ? "" : String(money(cost + fee)),
+    totalCharged === null ? "" : String(totalCharged),
   ];
 }
 
-export function formatSheetRow(input: CraftingInput, result: ResultType, endDate: string): string {
+export function formatSheetRow(input: CraftingInput, result: ResultType, endDate?: string): string {
   return sheetCells(input, result, endDate).map(safeCell).join("\t");
 }
