@@ -1,0 +1,24 @@
+# Crafting workspace refactor verification
+
+Branch `refactor/maintainability` from e3bbac9. The existing AGENTS.md and
+docs/WORKFLOW.md edits and both attachment directories are outside the change.
+Work is inline. No changes to published assets or equipment sources.
+
+## 1. Baseline
+
+- Node 24.17, OpenSpec 1.16.1. All 106 tests passed with `npm test`.
+  `npx --no-install tsc -p tsconfig.app.json --noEmit --incremental false` passed.
+  Baseline `npm run lint` had nine errors, one existing ts-ignore in App
+  and eight under upstream/pf2e. No upstream edits.
+- Run `node --test tests/workspace.browser.cjs` with Playwright resolvable via
+  Node (on this workstation the bundled runtime node_modules is on NODE_PATH).
+  Uses installed Edge by default, or set BROWSER_CHANNEL to an installed
+  Chromium channel. No package or browser install is part of the test.
+  Vite runs on loopback. Each test uses a fresh browser context with a stub
+  clipboard. Native clipboard permissions and phone/PWA behavior are untested.
+- Six scenarios passed on the unchanged app. The first run showed autocomplete
+  intercepting the upgrade click. The test now dismisses it with Escape.
+- Captured comparison hashes in memory at 360, 390, 829, 830, 860 and 1280
+  CSS pixels (height 850), with instructions closed and open, and desktop
+  batch and editor views. Kept a disposable v1 character and mid-edit batch
+  from this build for the final reload check. No real browser data used.
