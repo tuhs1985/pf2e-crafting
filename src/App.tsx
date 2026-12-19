@@ -1,6 +1,7 @@
 import CharacterSection from "./components/CharacterSection";
 import type { CharacterFields, OrderForm } from "./utils/orderForm";
-import { magicEquipmentKind, magicEquipmentOptions, applyMagicEquipment } from "./utils/magicEquipment";
+import ItemSection from "./components/ItemSection";
+import { emptyItem, resolveItem } from "./utils/resolveItem";
 import { useState, useRef, useEffect } from "react";
 import type { CraftingInput } from "./utils/crafting";
 import {
@@ -15,7 +16,7 @@ import {
   getCostModifierError,
   normalizeDiscordRollLink,
 } from "./utils/crafting";
-import { findItem, getItemSuggestions, getRaritySuggestions, runestoneCost, upgradeSources, type ItemDbEntry } from "./utils/itemCatalog";
+import { runestoneCost } from "./utils/itemCatalog";
 import PopoverHelp from "./PopoverHelp";
 import { formatSheetRow } from "./utils/sheetOutput";
 import { defaultSheetLayout, formatLayoutRow, formatLayoutWithHeaders, parseSheetLayout,
@@ -25,8 +26,7 @@ import { storageKey, profileKey, parseProfiles, serializeProfiles, validateSheet
 import "./App.css";
 import { BATCH_STORAGE_KEY, parseBatch, orderEndDate, orderConflicts, replaceOrder, nextOrderDefaults,
   batchSummary, batchSheet, type BatchOrder } from "./utils/batchOrders";
-import { materialRows, materialKind, materialLabel, gradeLabels, findMaterial,
-  parseCarriedBulk, applyMaterial } from "./utils/materials";
+import { materialLabel, gradeLabels } from "./utils/materials";
 
 export function ReturnButton() {
   const [expanded, setExpanded] = useState(false);
@@ -116,24 +116,12 @@ export default function App() {
   const { character, characterLevel, proficiency } = characterFields;
   const [clientName, setClientName] = useState("");
   const [clientDiscordId, setClientDiscordId] = useState("");
-  const [itemName, setItemName] = useState("");
-  const [itemLevel, setItemLevel] = useState<string>("");
-  const [itemRarity, setItemRarity] = useState("");
-  const [itemCategory, setItemCategory] = useState("");
-  const [itemBulk, setItemBulk] = useState("");
-  const [itemCost, setItemCost] = useState<string>("");
-  const [costModifier, setCostModifier] = useState<string>("");
-  const [useMaterial, setUseMaterial] = useState(false);
-  const [useMagic, setUseMagic] = useState(false);
-  const [magicIndex, setMagicIndex] = useState(0);
-  const [useUpgrade, setUseUpgrade] = useState(false);
-  const [runeTransfer, setRuneTransfer] = useState<"" | "item" | "runestone">("");
-  const [upgradeChoice, setUpgradeChoice] = useState(0);
-  const [selectedMaterial, setSelectedMaterial] = useState("silver");
-  const [selectedGrade, setSelectedGrade] = useState("low");
-  const [quantity, setQuantity] = useState(1);
-  const [hasFormula, setHasFormula] = useState(true);
-  const [formulaOption, setFormulaOption] = useState<"buy" | "work" | "">("");
+  const [itemFields, setItemFields] = useState(emptyItem);
+  const {
+    itemName, itemLevel, itemRarity, itemCategory, itemBulk, itemCost, costModifier, useMaterial,
+    useMagic, magicIndex, useUpgrade, upgradeChoice, runeTransfer, selectedMaterial, selectedGrade,
+    quantity, hasFormula, formulaOption,
+  } = itemFields;
   const [startDate, setStartDate] = useState(getTodayDateString());
   const [additionalDays, setAdditionalDays] = useState<string>("");
   const [useAssurance, setUseAssurance] = useState(false);
@@ -186,34 +174,18 @@ export default function App() {
   }, []);
   const [showInstructions, setShowInstructions] = useState(false);
 
-  // Autocomplete state
-  const [itemSuggestions, setItemSuggestions] = useState<ItemDbEntry[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const suggestionsRef = useRef<HTMLUListElement>(null);
-  const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(-1);
-
-  // Rarity autocomplete state
-  const [raritySuggestions, setRaritySuggestions] = useState<string[]>([]);
-  const [showRaritySuggestions, setShowRaritySuggestions] = useState(false);
-  const rarityRef = useRef<HTMLUListElement>(null);
-
   // PWA standalone detection
   const isStandalone = useIsStandalone();
 
   function restoreOrderForm(form: OrderForm) {
     setCharacterFields({ character: form.character, characterLevel: form.characterLevel, proficiency: form.proficiency });
     setClientName(form.clientName); setClientDiscordId(form.clientDiscordId);
-    setItemName(form.itemName); setItemLevel(form.itemLevel); setItemRarity(form.itemRarity);
-    setItemCategory(form.itemCategory); setItemBulk(form.itemBulk); setItemCost(form.itemCost);
-    setCostModifier(form.costModifier); setUseMaterial(form.useMaterial); setUseMagic(form.useMagic);
-    setMagicIndex(form.magicIndex); setUseUpgrade(form.useUpgrade); setUpgradeChoice(form.upgradeChoice);
-    setRuneTransfer(form.runeTransfer); setSelectedMaterial(form.selectedMaterial); setSelectedGrade(form.selectedGrade);
-    setQuantity(form.quantity); setHasFormula(form.hasFormula); setFormulaOption(form.formulaOption);
+    setItemFields(form);
     setStartDate(form.startDate); setAdditionalDays(form.additionalDays); setUseAssurance(form.useAssurance);
     setNaturalRoll(form.naturalRoll); setCraftingDC(form.craftingDC); setDcAdjustment(form.dcAdjustment);
     setCraftingRoll(form.craftingRoll); setDiscordRollLink(form.discordRollLink);
     setAddCraftingFee(form.addCraftingFee); setFeeOverride(form.feeOverride);
-    setShowSuggestions(false); setShowRaritySuggestions(false); setPendingBatchOrder(null);
+    setPendingBatchOrder(null);
   }
 
   useEffect(() => {
@@ -237,147 +209,18 @@ export default function App() {
 
   function resetOrderFields(defaults?: Pick<OrderForm, "clientName" | "clientDiscordId" | "startDate">) {
     setClientName(defaults?.clientName ?? ""); setClientDiscordId(defaults?.clientDiscordId ?? "");
-    setItemName(""); setItemLevel("");
-    setItemRarity(""); setItemCategory(""); setItemBulk(""); setItemCost("");
-    setCostModifier(""); setUseMaterial(false); setUseMagic(false); setMagicIndex(0);
-    setUseUpgrade(false); setUpgradeChoice(0); setRuneTransfer("");
-    setSelectedMaterial("silver"); setSelectedGrade("low"); setQuantity(1);
-    setHasFormula(true); setFormulaOption(""); setStartDate(defaults?.startDate ?? ""); setAdditionalDays("");
+    setItemFields(emptyItem);
+    setStartDate(defaults?.startDate ?? ""); setAdditionalDays("");
     setUseAssurance(false); setNaturalRoll(""); setCraftingDC(""); setDcAdjustment("");
     setCraftingRoll(""); setDiscordRollLink(""); setAddCraftingFee(false); setFeeOverride("");
-    setShowSuggestions(false); setShowRaritySuggestions(false); setPendingBatchOrder(null);
+    setPendingBatchOrder(null);
   }
 
-  // Handle input for autocomplete/search
-  function resetItemOptions() {
-    setUseMaterial(false);
-    setUseMagic(false);
-    setUseUpgrade(false);
-    setRuneTransfer("");
-  }
-
-  function handleItemNameChange(val: string) {
-    if (val !== itemName) resetItemOptions();
-    setItemName(val);
-    const matches = getItemSuggestions(val);
-    setItemSuggestions(matches);
-    setShowSuggestions(!!val && matches.length > 0);
-    setActiveSuggestionIndex(-1);
-
-    const exact = findItem(val);
-    if (exact) {
-      setItemLevel(String(exact.level));
-      setItemRarity(exact.rarity);
-      setItemCategory(exact.category);
-      setItemBulk(exact.bulk);
-      setItemCost(String(exact.cost));
-    }
-    // If not exact, don't autofill (let user edit fields)
-  }
-
-  function handleSuggestionClick(item: ItemDbEntry) {
-    if (item.name !== itemName) resetItemOptions();
-    setItemName(item.name);
-    setItemLevel(String(item.level));
-    setItemRarity(item.rarity);
-    setItemCategory(item.category);
-    setItemBulk(item.bulk);
-    setItemCost(String(item.cost));
-    setShowSuggestions(false);
-    setActiveSuggestionIndex(-1);
-  }
-
-  // Keyboard navigation for item suggestions
-  function handleItemNameKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!showSuggestions || itemSuggestions.length === 0) return;
-
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveSuggestionIndex(i =>
-        i < itemSuggestions.length - 1 ? i + 1 : 0
-      );
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveSuggestionIndex(i =>
-        i > 0 ? i - 1 : itemSuggestions.length - 1
-      );
-    } else if (e.key === "Enter" || e.key === "Tab") {
-      if (activeSuggestionIndex >= 0 && activeSuggestionIndex < itemSuggestions.length) {
-        e.preventDefault();
-        handleSuggestionClick(itemSuggestions[activeSuggestionIndex]);
-      }
-    } else if (e.key === "Escape") {
-      setShowSuggestions(false);
-      setActiveSuggestionIndex(-1);
-    }
-  }
-
-  // Rarity autocomplete handlers
-  function handleRarityChange(val: string) {
-    setItemRarity(val);
-    const suggestions = getRaritySuggestions(val);
-    setRaritySuggestions(suggestions);
-    setShowRaritySuggestions(!!val && suggestions.length > 0);
-  }
-
-  function handleRaritySuggestionClick(rarity: string) {
-    setItemRarity(rarity);
-    setShowRaritySuggestions(false);
-  }
-
-  // Use consumable field for batch logic
-  const matchedItem = findItem(itemName);
-  const isBatchItem =
-    matchedItem?.consumable ||
-    itemCategory.toLowerCase() === "consumable" ||
-    itemCategory.toLowerCase() === "ammo";
-  const maxBatch = isBatchItem ? 24 : 1;
-  const ammunitionPackSize = matchedItem?.itemType === "ammo" && matchedItem.pricePer > 1
-    ? matchedItem.pricePer : 1;
-
-  const itemType = matchedItem?.itemType ?? itemCategory.trim().toLowerCase();
-  const kind = materialKind(itemType, matchedItem?.baseItem, matchedItem?.canCustomizeMaterial ?? true);
-  const showMaterialOption = kind !== null;
-  const magicKind = magicEquipmentKind(itemType, matchedItem?.canCustomizeMaterial ?? true, matchedItem?.materialType);
-  const magicOptions = magicKind ? magicEquipmentOptions[magicKind] : [];
-  const magicOption = magicOptions[magicIndex] ?? magicOptions[0];
-  const magicEnabled = useMagic && magicKind !== null && !!magicOption;
-  const materialEnabled = useMaterial && kind !== null && !magicEnabled;
-  const customized = materialEnabled || magicEnabled;
-  const magicResult = magicEnabled ? applyMagicEquipment(magicOption, {
-    name: itemName, level: Number(itemLevel), rarity: itemRarity,
-  }) : null;
-  const availableMaterials = [...new Set(materialRows.filter(row => row.kind === kind).map(row => row.material))];
-  const availableGrades = materialRows.filter(row => row.kind === kind && row.material === selectedMaterial);
-  const materialRow = kind ? findMaterial(kind, selectedMaterial, selectedGrade) : undefined;
-  const carriedBulk = itemType === "shield" ? 0 : kind
-    ? matchedItem && itemBulk === matchedItem.bulk && matchedItem.carriedBulk !== null
-      ? matchedItem.carriedBulk : parseCarriedBulk(itemBulk, kind)
-    : null;
-  const materialError = materialEnabled
-    ? !materialRow ? "Choose a material and grade with pricing data."
-      : carriedBulk === null ? "Enter Bulk as a number, L, or a dash for material pricing." : ""
-    : "";
-  const materialResult = materialEnabled && materialRow && carriedBulk !== null
-    ? applyMaterial(materialRow, { carriedBulk, price: Number(itemCost), level: Number(itemLevel),
-      rarity: itemRarity, existingMaterial: matchedItem?.materialType, existingGrade: matchedItem?.materialGrade })
-    : null;
-  const effectiveLevel = magicResult?.level ?? materialResult?.level ?? itemLevel;
-  const effectiveRarity = magicResult?.rarity ?? materialResult?.rarity ?? itemRarity;
-  const effectiveCost = magicResult?.price ?? materialResult?.price ?? itemCost;
-  const upgradeOptions = (isBatchItem ? [] : magicEnabled
-    ? magicOptions.slice(0, magicIndex).map(option => ({ name: `${itemName} (${option.label})`, cost: option.price }))
-    : !materialEnabled && matchedItem && !matchedItem.consumable
-      ? upgradeSources(matchedItem) : [])
-    .sort((a, b) => b.cost - a.cost);
-  const upgradeEnabled = useUpgrade && runeTransfer === "" && upgradeOptions.length > 0;
-  const selectedPrior = upgradeOptions[upgradeChoice] ?? upgradeOptions[0];
-  const targetCost = Number(effectiveCost);
-  const upgradeCost = upgradeEnabled && selectedPrior && Number.isFinite(targetCost)
-    ? Math.max(0, Number((targetCost - selectedPrior.cost).toFixed(8))) : null;
-  const upgradeError = upgradeEnabled && (upgradeCost === null || upgradeCost <= 0)
-    ? "The target price must be higher than the owned version's price." : "";
-
+  const item = resolveItem(itemFields);
+  const {
+    matchedItem, ammunitionPackSize, effectiveLevel, effectiveRarity, effectiveCost, magicResult,
+    materialResult, materialError, upgradeError, upgradeEnabled, selectedPrior, upgradeCost,
+  } = item;
 
   // Auto-calculate DC if item fields change
   const autoDC =
@@ -674,11 +517,6 @@ export default function App() {
   const batchSheetPreview = batchActive && batchOrders.length ? batchSheet(batchOrders, sheetLayout).split("\n") : [];
   const pendingConflicts = pendingBatchOrder ? orderConflicts(pendingBatchOrder, batchOrders) : [];
 
-  // Click-away for rarity suggestions
-  function handleRarityBlur() {
-    setTimeout(() => setShowRaritySuggestions(false), 120);
-  }
-
   return (
     <div className="app-container">
       <div className="inner-container">
@@ -830,302 +668,10 @@ export default function App() {
             }}
             clearBatch={clearBatch}
           />
-          <fieldset className="form-section">
-            <legend>Item</legend>
-          {/* Item name and level, same line */}
-          <div className="form-row">
-            <label style={{ position: "relative" }}>
-              Name
-              <input id="item-name"
-                type="text"
-                value={itemName}
-                onChange={e => handleItemNameChange(e.target.value)}
-                onBlur={() => setTimeout(() => setShowSuggestions(false), 100)}
-                onFocus={() => {
-                  if (itemSuggestions.length > 0) setShowSuggestions(true);
-                }}
-                onKeyDown={handleItemNameKeyDown}
-                autoComplete="off"
-              />
-              {showSuggestions && (
-                <ul className="autocomplete-suggestions" ref={suggestionsRef}>
-                  {itemSuggestions.map((item, i) => (
-                    <li
-                      key={item.name}
-                      onMouseDown={() => handleSuggestionClick(item)}
-                      className={activeSuggestionIndex === i ? "active" : ""}
-                      style={{
-                        padding: "0.25rem 0.5rem",
-                        cursor: "pointer",
-                        background:
-                          activeSuggestionIndex === i ? "#444" : undefined,
-                        color:
-                          activeSuggestionIndex === i ? "#fff" : undefined,
-                      }}
-                    >
-                      {item.name}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </label>
-			<label>
-			  Level
-			<input
-			  type="number"
-			  min={0}
-			  max={25}
-			  value={effectiveLevel}
-              readOnly={customized}
-			  onChange={e => {
-				const inputValue = e.target.value;
-				// Allow empty/clearing, clamp between 0-25 otherwise
-				if (inputValue === '') {
-				  setItemLevel('');
-				} else {
-				  const val = Math.max(0, Math.min(Number(inputValue), 25));
-				  setItemLevel(String(val));
-				}
-			  }}
-			  onBlur={() => {
-				// On blur, ensure we have a valid number >= 0
-				if (itemLevel === '' || Number(itemLevel) < 0) {
-				  setItemLevel('0');
-				}
-			  }}
-			  placeholder="0"		
-			/>
-			</label>
-          </div>
-
-          {(upgradeOptions.length > 0 || matchedItem?.isRune) && <div className="rune-options-row">
-            <div>
-              {upgradeOptions.length > 0 && <label>
-                <input type="checkbox" checked={upgradeEnabled}
-                  onChange={e => { setUseUpgrade(e.target.checked); setRuneTransfer(""); setUpgradeChoice(0); }} />
-                Upgrade <PopoverHelp>Choose the version you own; craft the price difference.</PopoverHelp>
-              </label>}
-              {upgradeEnabled && upgradeCost !== null &&
-                <span className="upgrade-price">Upgrade crafting price: {upgradeCost.toLocaleString()} gp</span>}
-            </div>
-            {matchedItem?.isRune && <label className="rune-transfer-select">Transfer
-              <select aria-label="Rune transfer destination" value={upgradeEnabled ? "" : runeTransfer}
-                disabled={upgradeEnabled}
-                onChange={e => { setRuneTransfer(e.target.value as "" | "item" | "runestone"); setUseUpgrade(false); }}>
-                <option value="">No transfer</option>
-                <option value="item">To {matchedItem.runeTarget}</option>
-                <option value="runestone">To runestone</option>
-              </select>
-            </label>}
-          </div>}
-
-          {(magicKind || showMaterialOption) && <div className="item-options-row">
-          {magicKind && <label>
-            <input type="checkbox" checked={magicEnabled}
-              onChange={e => {
-                setUseMagic(e.target.checked);
-                setUseUpgrade(false);
-                if (e.target.checked) { setUseMaterial(false); setMagicIndex(0); }
-              }} />
-            Magic {magicKind}{" "}
-            <PopoverHelp>
-              Choose a magic enhancement. Its listed price, level, and DC replace the base values.
-            </PopoverHelp>
-          </label>}
-          {showMaterialOption && <label>
-            <input type="checkbox" checked={materialEnabled} disabled={!kind}
-              onChange={e => {
-                setUseMaterial(e.target.checked);
-                if (e.target.checked) setUseUpgrade(false);
-                if (e.target.checked) setUseMagic(false);
-                if (e.target.checked && kind) {
-                  const initial = findMaterial(kind, matchedItem?.materialType ?? "silver", matchedItem?.materialGrade ?? "low")
-                    ?? materialRows.find(row => row.kind === kind)!;
-                  setSelectedMaterial(initial.material);
-                  setSelectedGrade(initial.grade);
-                }
-              }} />
-            Precious Mats.{" "}
-            <PopoverHelp>
-              Choose a material and grade to update cost, level, rarity, and DC.
-            </PopoverHelp>
-          </label>}
-          </div>}
-          {upgradeEnabled && <div className="form-row">
-            <select aria-label="Version to upgrade from" value={upgradeChoice}
-              onChange={e => setUpgradeChoice(Number(e.target.value))}>
-              {upgradeOptions.map((option, index) =>
-                <option key={option.name} value={index}>{option.name} - saves {option.cost.toLocaleString()} gp</option>)}
-            </select>
-          </div>}
-          {magicEnabled && <div className="form-row">
-            <label>Magic enhancement
-              <select value={magicIndex} onChange={e => { setMagicIndex(Number(e.target.value)); setUseUpgrade(false); }}>
-                {magicOptions.map((option, index) => <option key={option.label} value={index}>
-                  {option.label} — {option.price.toLocaleString()} gp
-                </option>)}
-              </select>
-            </label>
-          </div>}
-          {materialEnabled && (
-            <div className="form-row">
-              <label>Material
-                <select value={selectedMaterial} onChange={e => {
-                  setSelectedMaterial(e.target.value);
-                  const grades = materialRows.filter(row => row.kind === kind && row.material === e.target.value);
-                  setSelectedGrade(grades.some(row => row.grade === selectedGrade) ? selectedGrade : grades[0].grade);
-                }}>
-                  {availableMaterials.map(material => <option key={material} value={material}>{materialLabel(material)}</option>)}
-                </select>
-              </label>
-              <label>Grade
-                <select value={selectedGrade} onChange={e => setSelectedGrade(e.target.value)}>
-                  {availableGrades.map(row => <option key={row.grade} value={row.grade}>{gradeLabels[row.grade]}</option>)}
-                </select>
-              </label>
-            </div>
-          )}
-
-          {/* Rarity, category, and bulk, same line */}
-          <div className="form-row">
-            <label style={{ position: "relative" }}>
-              Rarity
-              <input
-                type="text"
-                value={effectiveRarity}
-                readOnly={customized}
-                onChange={e => handleRarityChange(e.target.value)}
-                onFocus={e => {
-                  if (customized) return;
-                  const suggestions = getRaritySuggestions(e.target.value);
-                  setRaritySuggestions(suggestions);
-                  setShowRaritySuggestions(true);
-                }}
-                onBlur={handleRarityBlur}
-                autoComplete="off"
-              />
-              {showRaritySuggestions && (
-                <ul className="autocomplete-suggestions" ref={rarityRef}>
-                  {raritySuggestions.map(rarity => (
-                    <li
-                      key={rarity}
-                      onMouseDown={() => handleRaritySuggestionClick(rarity)}
-                      style={{
-                        padding: "0.25rem 0.5rem",
-                        cursor: "pointer",
-                        textTransform: "capitalize",
-                      }}
-                    >
-                      {rarity.charAt(0).toUpperCase() + rarity.slice(1)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </label>
-            <label>
-              Category
-              <input
-                type="text"
-                value={itemCategory}
-                onChange={e => {
-                  setItemCategory(e.target.value);
-                  if (!matchedItem) { setUseMaterial(false); setUseMagic(false); }
-                }}
-              />
-            </label>
-            <label>
-              Bulk
-              <input
-                type="text"
-                value={itemBulk}
-                onChange={e => setItemBulk(e.target.value)}
-              />
-            </label>
-          </div>
-
-          {/* Item Cost (per item), Cost Modifier, Qty */}
-          <div className="form-row">
-            <label>
-              <span className="field-heading">{ammunitionPackSize > 1 ? `Cost / ${ammunitionPackSize}` : "Cost"} {" "}
-			  <PopoverHelp>
-				{ammunitionPackSize > 1 ? "Base cost in gold pieces, per pack." : "Base cost in gold pieces, per item."}
-			  </PopoverHelp>
-              </span>
-              <input
-                type="number"
-                min={0}
-                step={0.01}
-                value={effectiveCost}
-                readOnly={customized}
-                onChange={e => setItemCost(e.target.value)}
-                placeholder="0"		
-              />
-            </label>
-			<label>
-			  <span className="field-heading">Cost Mod{" "}
-			  <PopoverHelp>
-				Adjust each {ammunitionPackSize > 1 ? "pack's" : "item's"} cost. Try -25+10 or -20%. Details are in Instructions.
-			  </PopoverHelp>
-              </span>
-              <input
-                type="text"
-                value={costModifier}
-                onChange={e => setCostModifier(e.target.value)}
-                placeholder="-20% or -25+10"
-              />
-            </label>
-            <label>
-              {ammunitionPackSize > 1 ? "Packs" : "Qty"}
-              <input
-                type="number"
-                min={1}
-                max={maxBatch}
-                value={quantity}
-                onChange={e =>
-                  setQuantity(Math.max(1, Math.min(Number(e.target.value), maxBatch)))
-                }
-              />
-            </label>
-          </div>
-
-          {/* Formula Checkbox and Options */}
-          <label className="formula-checkbox">
-            <input
-              type="checkbox"
-              checked={hasFormula}
-              onChange={e => {
-                setHasFormula(e.target.checked);
-                setFormulaOption(e.target.checked ? "" : "work");
-              }}
-            />
-            I own the formula
-          </label>
-          {!hasFormula && (
-            <div>
-              <label>
-                <input
-                  type="radio"
-                  name="formulaOption"
-                  value="buy"
-                  checked={formulaOption === "buy"}
-                  onChange={() => setFormulaOption("buy")}
-                />
-                Buy formula (add price to cost)
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="formulaOption"
-                  value="work"
-                  checked={formulaOption === "work"}
-                  onChange={() => setFormulaOption("work")}
-                />
-                Work extra day (add 1 setup day)
-              </label>
-            </div>
-          )}
-
-          </fieldset>
+          <ItemSection
+            fields={itemFields} item={item}
+            onChange={patch => setItemFields(current => ({ ...current, ...patch }))}
+          />
           <fieldset className="form-section">
             <legend>Crafting</legend>
           <div className="form-row client-row">

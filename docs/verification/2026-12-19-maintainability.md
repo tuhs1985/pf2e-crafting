@@ -36,3 +36,13 @@ Extracted the fieldset with a single character lock condition. The three
 field groups still form the original flat OrderForm on disk. App type check,
 focused lint, 20 profile/batch tests and both browser cases for character
 and batch state passed. The custom layout was present after reload.
+
+## 4. Item
+
+App type check, focused lint, 19 equipment tests and four browser scenarios
+passed after correcting a missing closing tag in the extracted cost label.
+The scenarios covered keyboard and pointer selection, customization, formula
+setup, packs, edits, and responsive form identity. An extra probe found a
+previous autocomplete list can reopen when editing a different order.
+Reproduced with the original e3bbac9 App component too. This existing
+focus behavior is outside the refactor and was left unchanged.
