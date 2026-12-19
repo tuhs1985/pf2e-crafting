@@ -18,6 +18,8 @@ This is a planning checklist, not a promise to implement every item. Status was 
 | 12 | [ ] Partial | Crafting profitability view | The fee and total charged already exist. A separate profit or gp/day display is small effort mathematically, but first define whether “profit” means the fee alone and which days count. |
 | 13 | [ ] Partial | Spreadsheet-ready output | The default row, labeled preview, column editing, per-character layouts, and standalone layout backups are implemented. Actual paste in Excel and Google Sheets remains to be checked. |
 | 14 | [x] Done | Batch orders | Released October 30, 2026: one-character batches with saved drafts, edit/remove, date-overlap warnings with per-order overrides, combined Discord summaries, and multi-row sheet copy. This collects completed calculations; automatic scheduling and project progress tracking remain outside the feature. |
+| 15 | [ ] Open | Recover saved batch orders | Keep valid completed orders when a draft fails validation. Explain which draft could not be restored and avoid overwriting recoverable data. |
+| 16 | [ ] Open | Character backup limits | Ensure every exported backup can be imported. Check the combined profile count and serialized size before merging or saving, preserving existing saves on failure. |
 
 ### #13 Spreadsheet output scope
 

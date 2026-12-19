@@ -1,3 +1,11 @@
+# Form fixes checkpoint - 2026-12-19
+
+Local changes on ce65318 reset transfers on item changes, preserve the unfinished
+order across batch edits and limit ranked suggestions to 50. App type checking
+is clean. See [verification](docs/verification/2026-12-19-form-fixes.md) and
+backlog #15–16. Robert approved commit, push and deployment. Check Git and
+the live site for publication status.
+
 # Shared header checkpoint - 2026-12-02
 
 Crafting now has a shared title/instructions header above the wide 53/47 panes,

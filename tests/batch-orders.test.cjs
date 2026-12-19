@@ -33,6 +33,20 @@ const form = {
 };
 const order = (id, changes = {}) => ({ id, input: { ...input, ...changes }, form: { ...form }, overlapAllowed: false });
 
+test('reloading an edit keeps the unfinished next order separate from the edited form', () => {
+  const beforeEdit = { ...form, itemName: 'Longsword', clientName: 'Bob', startDate: '2026-11-01' };
+  const saved = { version: 1, orders: [order('a')], draft: form, editingId: 'a', beforeEdit };
+  const restored = batch.parseBatch(JSON.stringify(saved));
+  assert.equal(restored.draft.itemName, 'Striking');
+  assert.equal(restored.beforeEdit.itemName, 'Longsword');
+  assert.equal(restored.beforeEdit.clientName, 'Bob');
+  assert.equal(restored.beforeEdit.startDate, '2026-11-01');
+  assert.equal(batch.parseBatch(JSON.stringify({ ...saved, editingId: null })).beforeEdit, undefined);
+  const damaged = batch.parseBatch(JSON.stringify({ ...saved, beforeEdit: { ...beforeEdit, quantity: 0 } }));
+  assert.equal(damaged.orders.length, 1);
+  assert.equal(damaged.beforeEdit, undefined);
+});
+
 test('inclusive date checks catch shared days and allow the following day', () => {
   const first = order('a');
   assert.equal(batch.orderEndDate(first.input), '2026-10-31');

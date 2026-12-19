@@ -29,6 +29,7 @@ export interface BatchSession {
   orders: BatchOrder[];
   draft: OrderForm;
   editingId: string | null;
+  beforeEdit?: OrderForm;
 }
 
 export function validDate(value: string): boolean {
@@ -174,5 +175,15 @@ export function parseBatch(text: string): BatchSession {
     order.form.character !== order.input.character)) throw new Error("Batch has different characters.");
   const draft = readForm(data.draft);
   if (orders.length && draft.character !== orders[0].input.character) throw new Error("Batch draft has a different character.");
-  return { version: 1, orders, draft, editingId: ids.has(data.editingId) ? data.editingId : null };
+  const editingId = ids.has(data.editingId) ? data.editingId : null;
+  const session: BatchSession = { version: 1, orders, draft, editingId };
+  if (editingId && data.beforeEdit != null) {
+    try {
+      const beforeEdit = readForm(data.beforeEdit);
+      if (beforeEdit.character === draft.character) session.beforeEdit = beforeEdit;
+    } catch {
+      // A damaged optional snapshot must not block the active edit or saved orders.
+    }
+  }
+  return session;
 }

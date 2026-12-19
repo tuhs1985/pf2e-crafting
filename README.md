@@ -18,6 +18,8 @@ The in-app Instructions contain expandable sections for each area below. The app
 
 Choose **Start batch**, fill out an order, and use **Add to batch**. Each order keeps its own client, dates, roll, and costs. The next draft keeps the character and client (name and Discord ID) and suggests a start date one day after the latest actual completion in the batch. You can edit or clear the suggested values, and undated orders do not affect the suggestion. Item and roll fields reset. Once an order is added, clear the batch before changing characters.
 
+If you edit a previous order, saving or canceling the edit brings back your unfinished draft, even after a page reload.
+
 Edit or remove orders from the list. Dates include both the start and completion day; failed attempts spend only setup days. If dates overlap, choose **Edit dates** or **Add anyway** for that order.
 
 **Copy Discord batch** combines the summaries. **Sheet rows → Copy sheet batch** copies multiple spreadsheet rows using the current column layout, without headers. **Copy with headers** adds one header row. Orders keep the order in which they were added.

@@ -147,7 +147,18 @@ function useIsStandalone() {
 function getItemSuggestions(query: string, items: ItemDbEntry[]): ItemDbEntry[] {
   if (!query) return [];
   const lower = query.toLowerCase();
-  return items.filter(i => i.name.toLowerCase().includes(lower));
+  const limit = 50;
+  const exact: ItemDbEntry[] = [];
+  const prefixes: ItemDbEntry[] = [];
+  const other: ItemDbEntry[] = [];
+  for (const item of items) {
+    const name = item.name.toLowerCase();
+    if (name === lower) exact.push(item);
+    else if (name.startsWith(lower)) {
+      if (prefixes.length < limit) prefixes.push(item);
+    } else if (other.length < limit && name.includes(lower)) other.push(item);
+  }
+  return [...exact, ...prefixes, ...other].slice(0, limit);
 }
 
 // Add a helper for rarity suggestions
@@ -178,7 +189,7 @@ export default function App() {
   const [pendingBatchOrder, setPendingBatchOrder] = useState<BatchOrder | null>(null);
   const [batchNotice, setBatchNotice] = useState(initialBatch.error);
   const [batchHydrated, setBatchHydrated] = useState(false);
-  const batchDraftBeforeEdit = useRef<OrderForm | null>(null);
+  const batchDraftBeforeEdit = useRef<OrderForm | null>(initialBatch.session?.beforeEdit ?? null);
   const [addCraftingFee, setAddCraftingFee] = useState(false);
   const [feeOverride, setFeeOverride] = useState("");
   const [character, setCharacter] = useState("");
@@ -319,8 +330,15 @@ export default function App() {
   }
 
   // Handle input for autocomplete/search
+  function resetItemOptions() {
+    setUseMaterial(false);
+    setUseMagic(false);
+    setUseUpgrade(false);
+    setRuneTransfer("");
+  }
+
   function handleItemNameChange(val: string) {
-    if (val !== itemName) { setUseMaterial(false); setUseMagic(false); setUseUpgrade(false); }
+    if (val !== itemName) resetItemOptions();
     setItemName(val);
     const matches = getItemSuggestions(val, items as ItemDbEntry[]);
     setItemSuggestions(matches);
@@ -340,9 +358,7 @@ export default function App() {
   }
 
   function handleSuggestionClick(item: ItemDbEntry) {
-    setUseMagic(false);
-    setUseMaterial(false);
-    setUseUpgrade(false);
+    if (item.name !== itemName) resetItemOptions();
     setItemName(item.name);
     setItemLevel(String(item.level));
     setItemRarity(item.rarity);
@@ -468,7 +484,8 @@ export default function App() {
     if (!batchHydrated || !batchActive) return;
     try {
       localStorage.setItem(BATCH_STORAGE_KEY, JSON.stringify({ version: 1, orders: batchOrders,
-        draft: JSON.parse(batchDraftJson), editingId: editingBatchId }));
+        draft: JSON.parse(batchDraftJson), editingId: editingBatchId,
+        beforeEdit: batchDraftBeforeEdit.current ?? undefined }));
     } catch { setBatchNotice("Browser storage is unavailable or full. Keep this tab open until you copy your batch."); }
   }, [batchActive, batchOrders, editingBatchId, batchHydrated, batchDraftJson]);
 
@@ -539,8 +556,10 @@ export default function App() {
     }
     const nextOrders = replaceOrder(batchOrders, { ...order, overlapAllowed: allowOverlap });
     setBatchOrders(nextOrders);
+    if (batchDraftBeforeEdit.current) restoreOrderForm(batchDraftBeforeEdit.current);
+    else resetOrderFields(nextOrderDefaults(nextOrders, order.form));
     setEditingBatchId(null); batchDraftBeforeEdit.current = null;
-    resetOrderFields(nextOrderDefaults(nextOrders, order.form)); setBatchNotice("");
+    setBatchNotice("");
   }
   function editBatchOrder(order: BatchOrder) {
     if (editingBatchId && editingBatchId !== order.id && !window.confirm("Discard the current unsaved order edits?")) return;
@@ -778,7 +797,7 @@ export default function App() {
                 <summary>Batch orders</summary>
                 <ul>
                   <li>Start batch to collect orders for one character. After adding an order, the next draft keeps the client and suggests the day after the latest completion in the batch. You can change both.</li>
-                  <li>Edit or remove orders in the list. Overlapping dates prompt you to change dates or Add anyway for that order.</li>
+                  <li>Save or cancel an edit to return to your unfinished order. Overlapping dates prompt you to change dates or Add anyway for that order.</li>
                   <li>Copy Discord batch combines summaries. Sheet rows copies one row per order using the current column layout; headers are optional.</li>
                   <li>The batch and current draft stay in this browser until Clear batch. Clearing browser data also removes them.</li>
                 </ul>
@@ -953,7 +972,7 @@ export default function App() {
                 value={itemName}
                 onChange={e => handleItemNameChange(e.target.value)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 100)}
-                onFocus={e => {
+                onFocus={() => {
                   if (itemSuggestions.length > 0) setShowSuggestions(true);
                 }}
                 onKeyDown={handleItemNameKeyDown}
@@ -1220,7 +1239,7 @@ export default function App() {
                   name="formulaOption"
                   value="buy"
                   checked={formulaOption === "buy"}
-                  onChange={e => setFormulaOption("buy")}
+                  onChange={() => setFormulaOption("buy")}
                 />
                 Buy formula (add price to cost)
               </label>
@@ -1230,7 +1249,7 @@ export default function App() {
                   name="formulaOption"
                   value="work"
                   checked={formulaOption === "work"}
-                  onChange={e => setFormulaOption("work")}
+                  onChange={() => setFormulaOption("work")}
                 />
                 Work extra day (add 1 setup day)
               </label>
