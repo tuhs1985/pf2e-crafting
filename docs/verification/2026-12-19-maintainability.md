@@ -22,3 +22,10 @@ Work is inline. No changes to published assets or equipment sources.
   CSS pixels (height 850), with instructions closed and open, and desktop
   batch and editor views. Kept a disposable v1 character and mid-edit batch
   from this build for the final reload check. No real browser data used.
+
+## 2. Item lookup
+
+App type check, focused catalogue ESLint and the two catalogue/item browser
+scenarios passed. A separate in-memory comparison matched all 6,010 names,
+prices and upgrade lists to the compressed data, and 18 suggestion queries to
+a reference sort. Original row order determines upgrade indices and tied results.

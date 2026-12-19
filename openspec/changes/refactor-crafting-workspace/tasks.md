@@ -6,7 +6,7 @@ Each phase includes a local commit and a dated evidence entry. Keep the branch s
 - [x] 1.1 Exercise representative UI, persistence and export flows on the original app, document the browser checks and confirm the existing Node and TypeScript baseline.
 
 ## 2. Item lookup
-- [ ] 2.1 Extract catalogue decoding and ranked search. Verify exact, prefix, substring, upgrade and transfer behavior against real items.
+- [x] 2.1 Extract catalogue decoding and ranked search. Verify exact, prefix, substring, upgrade and transfer behavior against real items.
 
 ## 3. Character
 - [ ] 3.1 Extract the character fieldset. Check save/load, active layouts and batch locking.

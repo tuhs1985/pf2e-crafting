@@ -14,7 +14,7 @@ import {
   getCostModifierError,
   normalizeDiscordRollLink,
 } from "./utils/crafting";
-import itemsDbRaw from "./data/items.db.json";
+import { findItem, getItemSuggestions, getRaritySuggestions, runestoneCost, upgradeSources, type ItemDbEntry } from "./utils/itemCatalog";
 import PopoverHelp from "./PopoverHelp";
 import { formatSheetRow } from "./utils/sheetOutput";
 import { defaultSheetLayout, formatLayoutRow, formatLayoutWithHeaders, parseSheetLayout,
@@ -26,65 +26,6 @@ import { BATCH_STORAGE_KEY, parseBatch, orderEndDate, orderConflicts, replaceOrd
   batchSummary, batchSheet, type BatchOrder, type OrderForm } from "./utils/batchOrders";
 import { materialRows, materialKind, materialLabel, gradeLabels, findMaterial,
   parseCarriedBulk, applyMaterial } from "./utils/materials";
-
-// Compressed database format
-type CompressedDb = {
-  v?: number;
-  m?: [string, number, string | null, string | null, number, string | null, number?, number?][];
-  u?: number[][];
-  r: string[];      // rarities lookup
-  c: string[];      // categories lookup
-  b: string[];      // bulks lookup
-  p: number[];      // costs/prices lookup
-  n: string[];      // item names
-  i: number[][];    // item data: [rarityIdx, categoryIdx, bulkIdx, costIdx, consumable, level]
-};
-
-// Decompressed item type
-type ItemDbEntry = {
-  name: string;
-  level: number;
-  rarity: string;
-  category: string;
-  bulk: string;
-  cost: number;
-  consumable: boolean;
-  itemType: string;
-  carriedBulk: number | null;
-  materialType: string | null;
-  materialGrade: string | null;
-  pricePer: number;
-  baseItem: string | null;
-  canCustomizeMaterial: boolean;
-  isRune: boolean;
-  runeTarget: string | null;
-  upgradeFrom: number[];
-};
-
-// Decompress the database once on module load
-const db = itemsDbRaw as CompressedDb;
-const items: ItemDbEntry[] = db.i.map((item, idx) => ({
-  name: db.n[idx],
-  level: item[5],
-  rarity: db.r[item[0]],
-  category: db.c[item[1]],
-  bulk: db.b[item[2]],
-  cost: db.p[item[3]],
-  consumable: item[4] === 1,
-  itemType: db.m?.[idx]?.[0] ?? "",
-  carriedBulk: db.m?.[idx]?.[1] ?? null,
-  materialType: db.m?.[idx]?.[2] ?? null,
-  materialGrade: db.m?.[idx]?.[3] ?? null,
-  pricePer: db.m?.[idx]?.[4] ?? 1,
-  baseItem: db.m?.[idx]?.[5] ?? null,
-  canCustomizeMaterial: db.m?.[idx]?.[6] === 1,
-  isRune: !!db.m?.[idx]?.[7],
-  runeTarget: [null, "weapon", "armor", "shield", "item"][db.m?.[idx]?.[7] ?? 0] ?? null,
-  upgradeFrom: db.u?.[idx] ?? [],
-}));
-
-// Add the possible rarities for autocomplete
-const RARITIES = ["common", "uncommon", "rare", "unique"];
 
 export function ReturnButton() {
   const [expanded, setExpanded] = useState(false);
@@ -142,30 +83,6 @@ function useIsStandalone() {
   }, []);
 
   return isStandalone;
-}
-
-function getItemSuggestions(query: string, items: ItemDbEntry[]): ItemDbEntry[] {
-  if (!query) return [];
-  const lower = query.toLowerCase();
-  const limit = 50;
-  const exact: ItemDbEntry[] = [];
-  const prefixes: ItemDbEntry[] = [];
-  const other: ItemDbEntry[] = [];
-  for (const item of items) {
-    const name = item.name.toLowerCase();
-    if (name === lower) exact.push(item);
-    else if (name.startsWith(lower)) {
-      if (prefixes.length < limit) prefixes.push(item);
-    } else if (other.length < limit && name.includes(lower)) other.push(item);
-  }
-  return [...exact, ...prefixes, ...other].slice(0, limit);
-}
-
-// Add a helper for rarity suggestions
-function getRaritySuggestions(query: string): string[] {
-  if (!query) return RARITIES;
-  const lower = query.toLowerCase();
-  return RARITIES.filter(r => r.startsWith(lower));
 }
 
 function getTodayDateString(): string {
@@ -340,13 +257,12 @@ export default function App() {
   function handleItemNameChange(val: string) {
     if (val !== itemName) resetItemOptions();
     setItemName(val);
-    const matches = getItemSuggestions(val, items as ItemDbEntry[]);
+    const matches = getItemSuggestions(val);
     setItemSuggestions(matches);
     setShowSuggestions(!!val && matches.length > 0);
     setActiveSuggestionIndex(-1);
 
-    // If exact match, autofill; if not, clear autofill fields
-    const exact = matches.find(i => i.name.toLowerCase() === val.toLowerCase());
+    const exact = findItem(val);
     if (exact) {
       setItemLevel(String(exact.level));
       setItemRarity(exact.rarity);
@@ -408,9 +324,7 @@ export default function App() {
   }
 
   // Use consumable field for batch logic
-  const matchedItem = items.find(
-    (i: ItemDbEntry) => i.name.toLowerCase() === itemName.toLowerCase()
-  );
+  const matchedItem = findItem(itemName);
   const isBatchItem =
     matchedItem?.consumable ||
     itemCategory.toLowerCase() === "consumable" ||
@@ -452,7 +366,7 @@ export default function App() {
   const upgradeOptions = (isBatchItem ? [] : magicEnabled
     ? magicOptions.slice(0, magicIndex).map(option => ({ name: `${itemName} (${option.label})`, cost: option.price }))
     : !materialEnabled && matchedItem && !matchedItem.consumable
-      ? matchedItem.upgradeFrom.map(index => items[index]) : [])
+      ? upgradeSources(matchedItem) : [])
     .sort((a, b) => b.cost - a.cost);
   const upgradeEnabled = useUpgrade && runeTransfer === "" && upgradeOptions.length > 0;
   const selectedPrior = upgradeOptions[upgradeChoice] ?? upgradeOptions[0];
@@ -503,7 +417,7 @@ export default function App() {
     itemCost: upgradeCost ?? Number(effectiveCost),
     runeTransfer: matchedItem?.isRune ? runeTransfer || undefined : undefined,
     runeTransferTarget: matchedItem?.runeTarget ?? undefined,
-    runestoneCost: items.find(item => item.name === "Runestone")?.cost ?? 3,
+    runestoneCost,
     upgradeFrom: upgradeEnabled ? selectedPrior.name : undefined,
     quantity,
     ammunitionPackSize,
