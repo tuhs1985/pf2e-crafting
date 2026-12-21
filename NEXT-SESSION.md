@@ -1,3 +1,14 @@
+# Standalone release - 2026-12-20
+
+Published [v2.1.0](https://github.com/tuhs1985/pf2e-crafting/releases/tag/v2.1.0)
+from `71365ed`. The downloaded HTML passed all nine offline checks in Edge.
+See the [publication record](docs/verification/2026-12-20-standalone.md#publication).
+
+The [release requirements](openspec/specs/release-distribution/spec.md)
+are synced and the [completed change](openspec/changes/archive/2026-12-20-track-standalone-releases/tasks.md)
+is archived. Pages stayed at `0bb6b80`. Collect subsequent changes under
+Unreleased for the next milestone, 2.5.0.
+
 # Release preparation - 2026-12-20
 
 The [release workflow](docs/WORKFLOW.md#versioned-releases) and 2.1.0
