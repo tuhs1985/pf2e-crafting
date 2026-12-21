@@ -6,6 +6,8 @@ dirty files, [latest handoff](NEXT-SESSION.md), active changes and available
 tools. Preserve existing work, attachments, browser data and upstream data.
 Do not silently install, initialize or upgrade workflow tools.
 
+For UI changes, consult the [shared TUHSRPG app conventions](docs/TUHSRPG-UI.md).
+
 OpenSpec owns requirements, approved scope, design and task status. Use its core
 skills for substantial workflows, data formats and cross-device behavior.
 Explore unclear behavior, then propose and apply a scoped change. Sync/archive

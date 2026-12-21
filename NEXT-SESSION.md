@@ -1,3 +1,13 @@
+# Shared UI guide - 2026-12-20
+
+Crafting's [UI review](docs/verification/2026-12-20-shared-ui.md) checked the
+released layout and controls. Generate Summary also copies the single order.
+Batch and sheet output have their own copy buttons.
+
+The [shared guide](docs/TUHSRPG-UI.md) is linked from AGENTS.md and
+includes the Crafting exceptions.
+This documentation pass left the application and deployment unchanged.
+
 # Maintainability release - 2026-12-20
 
 Robert reviewed the eight phases and approved release. Main and origin/main
