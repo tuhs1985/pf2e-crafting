@@ -109,3 +109,34 @@ The browser checks used emulation, a simulated standalone flag and an isolated
 clipboard. No physical phone, installed PWA or native clipboard test was run.
 No independent reviewer participated. The branch awaits Robert's review.
 No push, merge, deployment or OpenSpec archive was performed.
+
+## Release verification 2026-12-20
+
+After Robert's approval, main advanced from `e3bbac9` to `8a57c85` by
+fast-forward. All 107 Node tests passed before and after the merge. App
+TypeScript, source lint, the equipment guard and strict OpenSpec validation
+passed. GitHub confirmed main at the reviewed commit. The guarded deployment
+built successfully with the existing large chunk warning. [Pages run
+50700788209](https://github.com/tuhs1985/pf2e-crafting/actions/runs/50700788209)
+succeeded for `0bb6b80`.
+
+The first live request returned the prior bundle. After propagation, the
+HTML, JavaScript, CSS, service worker and web manifest matched the local
+build after normalizing line endings. A disposable Edge session generated
+20 arrows from two packs at 390px, opened the sheet preview at 860px and
+reloaded offline through the service worker. Striking (Major) showed the
+expected 30,000 gp upgrade. No page errors occurred. This check used an
+emulated viewport. Physical phone and installed PWA testing remain unverified.
+
+## Archive verification 2026-12-20
+
+All four planning artifacts and eight tasks were complete. The new
+[crafting orders spec](../../openspec/specs/crafting-orders/spec.md) preserves
+the approved purpose, two requirements and six scenarios. Its contents matched
+the [archived change](../../openspec/changes/archive/2026-12-20-refactor-crafting-workspace/specs/crafting-orders/spec.md)
+before and after the move. Strict validation passed for all three main specs.
+OpenSpec listed no active changes.
+
+The local `refactor/maintainability` branch matched `main` at `8a57c85`.
+Git confirmed the merge and removed the local branch. There was no matching
+remote branch. This housekeeping changed only documentation and OpenSpec files.

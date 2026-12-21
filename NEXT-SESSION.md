@@ -1,6 +1,21 @@
+# Maintainability release - 2026-12-20
+
+Robert reviewed the eight phases and approved release. Main and origin/main
+reached `8a57c85` by fast-forward. GitHub Pages published `0bb6b80` and
+the live files matched the production build after propagation.
+
+The [crafting order requirements](openspec/specs/crafting-orders/spec.md)
+now cover the released workflow. The completed change is archived and the
+merged local branch was removed. Continue from `main`. The earlier review
+hold below is historical.
+
+- [Release checks](docs/verification/2026-12-19-maintainability.md#release-verification-2026-12-20)
+  include the live site and offline reload in Edge.
+- No release steps remain. The archive and notes did not require another deployment.
+
 # Maintainability review - 2026-12-19
 
-The eight [OpenSpec phases](openspec/changes/refactor-crafting-workspace/tasks.md)
+The eight [OpenSpec phases](openspec/changes/archive/2026-12-20-refactor-crafting-workspace/tasks.md)
 are complete locally on `refactor/maintainability`, based on `e3bbac9`.
 The [repository map](docs/REPOSITORY-MAP.md) identifies the new components,
 hooks and calculation modules. Existing saves and sheet layouts use their
