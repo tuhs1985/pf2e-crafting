@@ -1,0 +1,35 @@
+name: Publish Crafting release
+
+on:
+  push:
+    tags: ['v2.1.0', 'v[0-9]+.0.0', 'v[0-9]+.5.0']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run release:prepare -- "$TAG"
+      - name: Check the download offline in Chrome
+        env:
+          BROWSER_CHANNEL: chrome
+        run: npm run test:standalone
+      - name: Publish the tagged version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --verify-tag --title "PF2e Crafting $TAG" \
+            --notes-file "dist-single/$TAG/notes.md" "dist-single/$TAG/PF2e-Crafting-$TAG.html"

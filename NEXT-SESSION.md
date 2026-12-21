@@ -1,3 +1,14 @@
+# Release preparation - 2026-12-20
+
+The [release workflow](docs/WORKFLOW.md#versioned-releases) and 2.1.0
+candidate are ready for review. Subsequent milestones are 2.5.0, 3.0.0 and 3.5.0. The standalone file is
+`dist-single/v2.1.0/PF2e-Crafting-v2.1.0.html`. See the
+[offline checks](docs/verification/2026-12-20-standalone.md).
+
+No public release, tag or Pages deployment was made. After approval,
+confirm the reviewed commit before publishing the v2.1.0 tag. Verify the
+GitHub run and downloaded asset. The hosted site remains separate.
+
 # Shared UI guide - 2026-12-20
 
 Crafting's [UI review](docs/verification/2026-12-20-shared-ui.md) checked the

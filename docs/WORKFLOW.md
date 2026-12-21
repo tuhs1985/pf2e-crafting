@@ -127,6 +127,34 @@ Do not repair unrelated baseline failures incidentally. Distinguish inspection,
 tests, browser/packaged execution and user acceptance. OpenSpec validation is
 planning/configuration evidence, not proof the app works.
 
+## Versioned releases
+
+Keep pending work under Unreleased in [CHANGELOG.md](../CHANGELOG.md).
+Publish 2.1.0 as a one-time exception, followed by X.5.0 and X.0.0 only.
+Group intermediate changes and patches under the next milestone. Each release
+includes notes and a tested standalone HTML. Local previews remain available
+at any version with `npm run build:standalone`.
+
+1. Set the exact milestone with `npm version 2.5.0 --no-git-tag-version`
+   (substitute the target). Skip this if the target version is already set.
+   Move the pending notes under an exact `## X.Y.Z` heading immediately below
+   the Unreleased section. Keep the newest version first.
+2. Run `npm test` and `npm run release:prepare`. Check the notes under
+   `dist-single/vX.Y.Z/`. Run
+   `npm run test:standalone` and open the HTML from disk. The tests use
+   installed Edge by default. Set `BROWSER_CHANNEL=chrome` to use Chrome.
+   Generated files stay outside Git and the website. If preparation fails,
+   correct the reported problem and rebuild before using any existing files.
+3. After review and authorization, commit and push the source, lockfile and
+   notes. Confirm the approved commit, then only with release authorization
+   run `git tag -a vX.Y.Z -m "PF2e Crafting vX.Y.Z"` and
+   `git push origin refs/tags/vX.Y.Z`, replacing X.Y.Z throughout.
+4. The [tag workflow](../.github/workflows/release.yml) checks the version
+   and notes, runs tests and publishes the release. Confirm the release
+   date, notes and expected asset on GitHub. Open the published download
+   offline. Inspect a failed run before retrying. Never overwrite an existing
+   release or move an existing tag. Pages deployment is a separate decision.
+
 ## Finish and resume
 
 Inspect the diff and actual check output before claiming completion or checking

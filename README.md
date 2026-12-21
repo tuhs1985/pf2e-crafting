@@ -2,7 +2,13 @@
 
 A mobile-friendly Pathfinder 2e crafting builder. Calculate costs, downtime, and outcomes, then copy a summary for Discord or a spreadsheet row for Excel and Google Sheets. Custom items and GM adjustments are supported; the app leaves build legality to your group.
 
-**Version 2.0** · [Live app](https://crafting.tuhsrpg.com) · [Feature checklist](FEATURE-BACKLOG.md)
+[Live app](https://crafting.tuhsrpg.com) · [Release history](CHANGELOG.md) · [Feature checklist](FEATURE-BACKLOG.md)
+
+## Offline download
+
+Each [GitHub release](https://github.com/tuhs1985/pf2e-crafting/releases) includes a single HTML file. The first planned release is v2.1.0. After that, downloads follow half-version milestones such as v2.5.0, v3.0.0 and v3.5.0. Under **Assets**, download **PF2e-Crafting-vX.Y.0.html** and open it in Chrome or Edge on your computer. It contains the calculator and equipment catalogue. Download a newer file to update it.
+
+Use **Export** on the website and **Import** in the file to bring your saved characters and sheet templates along. Back up again before moving, renaming or replacing the file. Local saves depend on browser and file location. Finish or copy batches separately. If clipboard access is blocked, select the summary and copy it manually. On phones, use the installed web app if your file viewer won't run HTML.
 
 ## Quick start
 
@@ -123,6 +129,9 @@ Open the address shown by the development server. The generated database is incl
 |---|---|
 | `npm run dev` | Start the development app |
 | `npm run build` | Build production files |
+| `npm run build:standalone` | Create the offline HTML in `dist-single/vX.Y.Z/` |
+| `npm run test:standalone` | Check the local file offline in installed Edge |
+| `npm run release:prepare` | Prepare versioned notes and eligible downloads locally |
 | `npm run preview` | Preview the production build |
 | `npm test` | Run calculation, backup, and importer checks |
 | `npm run lint` | Run ESLint |

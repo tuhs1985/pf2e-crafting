@@ -1,13 +1,19 @@
 // Optional integration suite. See docs/verification/2026-12-19-maintainability.md.
 const { before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright-core');
+const { version } = require('../package.json');
 
 let browser, server;
+const standalone = process.argv.includes('--standalone')
+  ? `dist-single/v${version}/PF2e-Crafting-v${version}.html`
+  : undefined;
 before(async () => {
-  const { createServer } = await import('vite');
-  server = await createServer({ server: { host: '127.0.0.1', port: 5188 } });
-  await server.listen();
+  if (!standalone) {
+    const { createServer } = await import('vite');
+    server = await createServer({ server: { host: '127.0.0.1', port: 5188 } });
+    await server.listen();
+  }
   browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
 });
 after(async () => {
@@ -29,7 +35,16 @@ async function workspace(t) {
       value: { writeText: async text => { window.testCopy = text; } },
     });
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  if (standalone) {
+    await page.context().setOffline(true);
+    page.on('request', request => {
+      if (/^https?:/.test(request.url())) errors.push(request.url());
+    });
+    await page.goto(require('node:url').pathToFileURL(standalone).href);
+    assert.ok((await page.title()).endsWith(`v${version} (offline)`));
+  } else {
+    await page.goto(server.resolvedUrls.local[0]);
+  }
   const item = page.locator('#item-name');
   await item.waitFor();
   return {
