@@ -37,3 +37,11 @@ Both tasks and all four planning artifacts were complete. The
 [release distribution spec](../../openspec/specs/release-distribution/spec.md)
 preserves the approved purpose, requirement and three scenarios. Strict
 validation passed for all four main specs. No active changes remain.
+
+## Website version policy
+
+Checked the patch and minor examples against the milestone tag filters.
+The three release tests and four strict OpenSpec validations passed.
+Local documentation links resolved and parsing the updated changelog
+reproduced the original 2.1.0 release notes exactly. No version bump was
+needed for this documentation change.

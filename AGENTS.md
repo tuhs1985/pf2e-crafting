@@ -8,10 +8,12 @@ Do not silently install, initialize or upgrade workflow tools.
 
 For UI changes, consult the [shared TUHSRPG app conventions](docs/TUHSRPG-UI.md).
 
-Track releases in [CHANGELOG.md](CHANGELOG.md). Follow the
-[release procedure](docs/WORKFLOW.md#versioned-releases) and include a tested
-standalone HTML file with the initial 2.1.0 release and then only publish
-X.5.0 and X.0.0 milestones (2.5.0, 3.0.0, 3.5.0 and so on). Obtain explicit
+Update [Unreleased](CHANGELOG.md#unreleased) alongside each user-facing
+change without waiting for a reminder. Database updates and bug fixes are
+patches. New features are minor updates. Follow the
+[versioning procedure](docs/WORKFLOW.md#versioned-releases) for each website
+update. After the initial 2.1.0 exception, reserve GitHub releases and their
+standalone HTML downloads for X.5.0 and X.0.0 milestones. Obtain explicit
 approval before publishing a release tag.
 
 OpenSpec owns requirements, approved scope, design and task status. Use its core

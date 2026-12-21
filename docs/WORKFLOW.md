@@ -129,14 +129,29 @@ planning/configuration evidence, not proof the app works.
 
 ## Versioned releases
 
-Keep pending work under Unreleased in [CHANGELOG.md](../CHANGELOG.md).
-Publish 2.1.0 as a one-time exception, followed by X.5.0 and X.0.0 only.
-Group intermediate changes and patches under the next milestone. Each release
-includes notes and a tested standalone HTML. Local previews remain available
-at any version with `npm run build:standalone`.
+Add a short entry under [Unreleased](../CHANGELOG.md#unreleased) with each
+user-facing change. When preparing a website update, bump the app version
+once for the group of changes and keep `package.json` and `package-lock.json`
+together. Use the highest applicable change type.
 
-1. Set the exact milestone with `npm version 2.5.0 --no-git-tag-version`
-   (substitute the target). Skip this if the target version is already set.
+| Changes in this update | Example | Command |
+| --- | --- | --- |
+| Equipment database refresh, data corrections or bug fixes | 2.1.0 → 2.1.1 | `npm version patch --no-git-tag-version` |
+| New features, even when bundled with fixes or data | 2.1.1 → 2.2.0 | `npm version minor --no-git-tag-version` |
+
+Record the app version beside the relevant Unreleased entries when shipping
+the website. A Foundry version jump still counts as a patch for a data-only
+update. Skip version bumps for documentation alone, unchanged imports and
+redeploys of the same code.
+
+The first standalone release was 2.1.0. After that, publish GitHub releases
+with tested HTML only at X.5.0 and X.0.0 milestones, such as 2.5.0, 3.0.0 and
+3.5.0. Keep intermediate updates under Unreleased until the next milestone.
+Local previews remain available at any version with `npm run build:standalone`.
+
+1. Confirm the approved milestone version. If the website update already set
+   it, skip the bump. For a whole-number milestone, use the approved version
+   explicitly, for example `npm version 3.0.0 --no-git-tag-version`.
    Move the pending notes under an exact `## X.Y.Z` heading immediately below
    the Unreleased section. Keep the newest version first.
 2. Run `npm test` and `npm run release:prepare`. Check the notes under

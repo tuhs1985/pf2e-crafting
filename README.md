@@ -6,7 +6,9 @@ A mobile-friendly Pathfinder 2e crafting builder. Calculate costs, downtime, and
 
 ## Offline download
 
-Each [GitHub release](https://github.com/tuhs1985/pf2e-crafting/releases) includes a single HTML file. The first planned release is v2.1.0. After that, downloads follow half-version milestones such as v2.5.0, v3.0.0 and v3.5.0. Under **Assets**, download **PF2e-Crafting-vX.Y.0.html** and open it in Chrome or Edge on your computer. It contains the calculator and equipment catalogue. Download a newer file to update it.
+Each [GitHub release](https://github.com/tuhs1985/pf2e-crafting/releases) includes a single HTML file. Under **Assets**, download **PF2e-Crafting-vX.Y.0.html** and open it in Chrome or Edge on your computer. It contains the calculator and equipment catalogue.
+
+The first download was v2.1.0. New downloads follow half-version milestones such as v2.5.0, v3.0.0 and v3.5.0. Use the [live app](https://crafting.tuhsrpg.com) for equipment updates, bug fixes and features between downloads. Offline files keep the data they shipped with.
 
 Use **Export** on the website and **Import** in the file to bring your saved characters and sheet templates along. Back up again before moving, renaming or replacing the file. Local saves depend on browser and file location. Finish or copy batches separately. If clipboard access is blocked, select the summary and copy it manually. On phones, use the installed web app if your file viewer won't run HTML.
 

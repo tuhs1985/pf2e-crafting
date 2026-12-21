@@ -1,6 +1,6 @@
 # Crafting releases
 
-GitHub Releases records publication dates. The initial 2.1.0 download is a one-time exception. Group later changes under the next half-version milestone (2.5.0, 3.0.0, 3.5.0 and so on).
+Database updates and bug fixes increment the patch version. New features increment the minor version. Website updates accumulate under Unreleased until the next [download milestone](docs/WORKFLOW.md#versioned-releases). After the initial 2.1.0 exception, downloads follow 2.5.0, 3.0.0, 3.5.0 and so on. GitHub Releases records publication dates.
 
 ## Unreleased
 

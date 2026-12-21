@@ -24,10 +24,16 @@ No upstream setup is needed for this check. Internet access is required.
    by Git and is not published with the app. Copy useful evidence into the dated
    verification record if it should be retained with the project.
 3. Run `npm run dev`, open the local address it prints, and try a few changed items.
-4. When ready, commit the changes and push your project as usual. Include the `upstream/pf2e`
+4. For a changed database, record the Foundry release and changes under
+   [Unreleased](CHANGELOG.md#unreleased). A database-only update is a patch.
+   Run `npm version patch --no-git-tag-version` once when preparing the website
+   update. If it includes a new feature, use [minor instead](docs/WORKFLOW.md#versioned-releases).
+   Skip the bump if the importer found no changes.
+5. When ready, commit the changelog, both package files and the changes.
+   Push your project as usual. Include the `upstream/pf2e`
    entry: that is just a version pointer, not thousands of equipment files.
    Also include the generated data and `data/pf2e-version.json`.
-5. Run `npm run deploy`. Wait for **Published**. GitHub Pages may take a little
+6. Run `npm run deploy`. Wait for **Published**. GitHub Pages may take a little
    time to show the new build; refresh/reopen the website afterward.
 
 Updating does not commit, push, or publish automatically. Deploy publishes the

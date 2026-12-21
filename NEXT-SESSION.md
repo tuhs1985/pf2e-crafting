@@ -1,5 +1,9 @@
 # Standalone release - 2026-12-20
 
+For future website updates, follow the [versioning procedure](docs/WORKFLOW.md#versioned-releases).
+Record changes under Unreleased as work proceeds. Database updates and bug
+fixes are patches. Features are minor updates.
+
 Published [v2.1.0](https://github.com/tuhs1985/pf2e-crafting/releases/tag/v2.1.0)
 from `71365ed`. The downloaded HTML passed all nine offline checks in Edge.
 See the [publication record](docs/verification/2026-12-20-standalone.md#publication).
