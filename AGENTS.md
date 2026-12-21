@@ -38,12 +38,10 @@ success or completing tasks. OpenSpec validation is not application testing.
 Record checks and gaps in a dated verification record, update affected docs and
 the handoff, and keep deferred ideas in FEATURE-BACKLOG.md.
 
-Attach the existing Fuel Guard at substantive startup using the actual current
-thread; never guess a session or start another daemon. Report unavailability
-once and continue. Its guidance is advisory under the active user policy;
-explicit continuation takes precedence over allowance recommendations. Credit
-exceptions are task-scoped. Actual runtime denials still apply. Preserve work
-and a precise handoff when stopping.
+Follow global AGENTS.md for automatic Fuel Guard hooks, the read-only doctor
+and the shared daily allowance ledger. Never start or attach the retired daemon.
+Preserve the shared baseline and overrides. Ask before exceeding the daily limit.
+Report uncertain readings and preserve work and a precise handoff when stopping.
 
 This repo publishes an active site. Do not stage, commit, push, merge, deploy or
 delete historical work without authorization. Keep workflow artifacts outside

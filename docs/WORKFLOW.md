@@ -30,9 +30,10 @@ an idea becomes approved substantial work. Link records instead of copying them.
 
 1. Read instructions and latest handoff; inspect branch, HEAD, dirty paths and
    active OpenSpec changes. Reconcile stale notes with the actual checkout.
-2. Attach Fuel Guard with the current thread:
-   `& "C:\AI\Projects\.codex-fuel-guard-rober\bin\fuel-guard.cmd" attach`.
-   Do not guess a session or launch a daemon. If unavailable, report once.
+2. Read the shared daily ledger and run the Fuel Guard doctor specified in
+   global AGENTS.md. Hooks monitor automatically. For storage-unavailable,
+   retry the same read-only check outside the sandbox through normal approval.
+   Report unresolved uncertainty. Leave the retired daemon untouched.
 3. Check installed tools and their help before relying on features. Useful
    discovery commands are `openspec --version`, `openspec list --json` and
    `openspec context --json`. Do not install or upgrade tools incidentally.
@@ -141,10 +142,11 @@ handoff has two substantive restart paragraphs followed by a compact summary:
 branch/dirty state, evidence, blockers and precise next action. Reconcile it with
 Git when resuming. Use the existing vault only if requested; do not create another.
 
-The source strategy's ordinary 5% five-hour stopping profile is advisory here:
-the active Fuel Guard/user policy takes precedence, and explicit continuation
-permits work while execution capacity exists. Extra-credit exceptions apply only
-to the authorized task, not future tasks. Lead owns any combined helper budget.
+Use the shared New York day baseline and preserve existing overrides. Refresh
+the meter and ledger before substantial work, delegation and at checkpoints.
+Record completion or pause in the ledger. The default daily cap is 15 weekly
+percentage points across all projects. Ask before exceeding it, even if credits
+are available. Never attribute shared usage to an individual task.
 At a user stop or actual blocker, stop assigning work, safely drain owned
 helpers/processes, preserve edits and leave a precise handoff. Actual provider
 or platform denials remain binding.
