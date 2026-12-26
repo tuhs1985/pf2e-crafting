@@ -1,6 +1,6 @@
 # Output Designer verification, December 25, 2026
 
-Local branch `codex/output-designer` based on `db8d207`. Reviewed the integrated changes inline against [the requirements](../../openspec/changes/add-output-designer/specs/output-designer/spec.md). No independent reviewer.
+Local branch `codex/output-designer` based on `db8d207`. Reviewed the integrated changes inline against [the requirements](../../openspec/changes/archive/2026-12-26-add-output-designer/specs/output-designer/spec.md). No independent reviewer.
 
 - `npm test` passed 118 tests. Pre-change fixtures cover all four outcomes, fees, ammunition, upgrades, transfers, materials, multiple orders and headers. Other checks cover immutability, field validation, Discord mentions and links, signed numeric cells, joined values, legacy files and template selections.
 - TypeScript with `-p tsconfig.app.json --noEmit`, ESLint on src, equipment verification, strict OpenSpec validation and Git whitespace checks passed.

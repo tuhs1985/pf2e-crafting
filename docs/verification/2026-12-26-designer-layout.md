@@ -34,3 +34,9 @@ Checked the six-dot grip in the offline preview with headless Edge. All three sa
 Compared the main add actions against the preview. A new regression check failed on the missing Summary button before the fix. Summary now opens a dialog directly and offers Line type inside. Both editors use a + Field button to append and focus a selector inside a combined value. Sheet retains the separate blank-column shortcut.
 
 All 15 local browser checks, app TypeScript and source lint passed. Rebuilt isolated standalone and checked both tabs offline at 320, 375, 829, 830 and 930 CSS pixels in Edge. Confirmed no top-level add dropdown, dialog opening, added field focus, cancel, save, Undo and horizontal fit. No physical device check.
+
+## Website shipment and archive
+
+[PR #1](https://github.com/tuhs1985/pf2e-crafting/pull/1) merged 7b428e9 into main at f759ed7. All 119 unit tests and equipment verification passed. The 2.2.0 production build published to gh-pages at 148c9c8. Live JavaScript, CSS and service worker hashes matched the local build. The existing bundle size warning remains.
+
+Confirmed the merged branch tip and all 19 completed tasks. Synced the purpose and seven requirements to the [permanent spec](../../openspec/specs/output-designer/spec.md) before archiving the [change](../../openspec/changes/archive/2026-12-26-add-output-designer/proposal.md). This documentation follow-up requires no deployment.
