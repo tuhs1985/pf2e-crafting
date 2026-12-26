@@ -1,14 +1,14 @@
-# Shared Designer revision 1 - December 26, 2026
+# Output Designer shipped and archived - December 26, 2026
 
-Robert approved the [shared standard](docs/TUHSRPG-DESIGNER.md). All three repositories have identical copies and instruction links. Crafting implements the approved interactions for both outputs on `codex/output-designer`. Summary now uses the preview’s + Add field button with Line type inside the dialog. Robert approved shipping the website as 2.2.0 via a pull request to main. [Verification](docs/verification/2026-12-26-designer-layout.md). Keep the changelog entry under Unreleased until the next download milestone. OpenSpec archive pending separate approval.
+Crafting 2.2.0 shipped through [PR #1](https://github.com/tuhs1985/pf2e-crafting/pull/1) at `f759ed7`. The [shared standard](docs/TUHSRPG-DESIGNER.md) is in all three repositories. All 19 tasks are complete. See the [permanent requirements](openspec/specs/output-designer/spec.md), [archive](openspec/changes/archive/2026-12-26-add-output-designer/tasks.md) and [verification](docs/verification/2026-12-26-designer-layout.md). No active changes remain. Keep 2.2.0 under Unreleased until the next download milestone.
 
 # Output Designer implemented - 2026-12-25
 
-Local `codex/output-designer` based on `db8d207`. [OpenSpec tasks](openspec/changes/add-output-designer/tasks.md) complete. See [verification](docs/verification/2026-12-25-output-designer.md). Nothing staged or published. Review locally with `npm run dev` and open Designer next to Show Instructions. Retain Unreleased until website preparation, then use a minor bump. Await authorization for Git, archive and release actions.
+Local `codex/output-designer` based on `db8d207`. [OpenSpec tasks](openspec/changes/archive/2026-12-26-add-output-designer/tasks.md) complete. See [verification](docs/verification/2026-12-25-output-designer.md). Nothing staged or published. Review locally with `npm run dev` and open Designer next to Show Instructions. Retain Unreleased until website preparation, then use a minor bump. Await authorization for Git, archive and release actions.
 
 # Output Designer proposal - 2026-12-21
 
-Local branch `codex/output-designer` starts at `db8d207`. The [OpenSpec proposal](openspec/changes/add-output-designer/proposal.md) covers Summary and Sheet. [Planning checks](docs/verification/2026-12-21-output-designer.md) passed. No implementation has started. Resume from the change's tasks after scope review.
+Local branch `codex/output-designer` starts at `db8d207`. The [OpenSpec proposal](openspec/changes/archive/2026-12-26-add-output-designer/proposal.md) covers Summary and Sheet. [Planning checks](docs/verification/2026-12-21-output-designer.md) passed. No implementation has started. Resume from the change's tasks after scope review.
 
 # Standalone release - 2026-12-20
 
