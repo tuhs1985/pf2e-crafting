@@ -6,7 +6,7 @@ const { version } = require('../package.json');
 
 let browser, server;
 const standalone = process.argv.includes('--standalone')
-  ? `dist-single/v${version}/PF2e-Crafting-v${version}.html`
+  ? process.argv[3] || `dist-single/v${version}/PF2e-Crafting-v${version}.html`
   : undefined;
 before(async () => {
   if (!standalone) {
@@ -21,8 +21,8 @@ after(async () => {
   await server?.close();
 });
 
-async function workspace(t) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 850 }, locale: 'en-US' });
+async function workspace(t, hasTouch = false) {
+  const page = await browser.newPage({ hasTouch, viewport: { width: 390, height: 850 }, locale: 'en-US' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   t.after(async () => {
@@ -84,7 +84,12 @@ test('catalogue ranking, keyboard and pointer selection, upgrades and transfers'
   await page.getByLabel('Version to upgrade from').selectOption('1');
   assert.match(await page.locator('.upgrade-price').innerText(), /31,000 gp/);
   await item.fill('Striking');
+  await transfer.focus();
   await transfer.selectOption('runestone');
+  // Multiple earlier blurs may each queue a 100 ms close. A hidden list
+  // alone only proves that the first callback ran. Drain all before refocus.
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 110)));
+  await matches.first().waitFor({state:'hidden'});
   await item.focus();
   await matches.getByText('Striking (Major)', { exact: true }).click();
   assert.equal(await transfer.inputValue(), '');
@@ -168,12 +173,15 @@ test('character and sheet templates survive reload and copy with custom columns'
   assert.equal(await copied(), row);
   await click('Edit columns');
   await click('Add blank column');
-  const cost = page.locator('.sheet-layout-column').filter({ has: page.locator('input[value="Cost (after reduction)"]') });
-  await cost.getByLabel('Show', { exact: true }).check();
-  await cost.getByLabel('Negative').check();
-  await click('New');
+  const cost = page.locator('.sheet-layout-column').filter({ hasText: 'Cost (after reduction)' });
+  await cost.getByRole('checkbox').check();
+  await click('Edit Cost (after reduction)');
+  await page.getByLabel('Negative').check();
+  await click('Save');
+  await click('Duplicate');
   await page.getByLabel('New template name').fill('Clients');
-  await page.locator('.sheet-layout-actions').getByText('Save', { exact: true }).click();
+  await click('Save and use');
+  assert.ok(await page.locator('#item-name').isVisible());
   await click('Copy with headers');
   const custom = await copied();
   assert.equal(custom.split('\n')[1], row + '\t-65\t');
@@ -232,24 +240,29 @@ test('sheet edits, import and export keep the generated snapshot and column orde
   await click('Sheet row');
   await click('Edit columns');
   await page.getByLabel('Move Date up').click();
+  await click('Edit Date');
   await page.locator('.sheet-layout-name input').first().fill('When');
+  await click('Save');
+  await click('Files');
   const downloadEvent = page.waitForEvent('download');
   await click('Export layout');
   const file = await downloadEvent;
   assert.equal(file.suggestedFilename(), 'pf2e-sheet-layout.json');
-  await click('Reset');
-  await click('Copy with headers');
-  assert.ok((await copied()).startsWith('Activity\tDate\t'));
-  await page.locator('.sheet-layout-actions input[type=file]').setInputFiles(await file.path());
+  await click('Reset layout');
+  assert.equal(await page.locator('.sheet-preview-label').first().innerText(),'Activity');
+  await page.locator('.template-picker input[type=file]').setInputFiles(await file.path());
   await page.getByText(/Sheet layout imported/).waitFor();
+  assert.equal(await page.locator('.sheet-preview-value').first().innerText(), '2026-03-12');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Temporary');
+  await click('Save and use');
+  assert.ok(await page.locator('#item-name').isVisible());
   await click('Copy with headers');
   const [headers, row] = (await copied()).split('\n');
   assert.ok(headers.startsWith('When\tActivity\t'));
   assert.ok(row.startsWith('2026-03-01\tCrafting\tFinn\t1 x Striking\t'));
   assert.equal(await page.locator('.sheet-preview-value').first().innerText(), '2026-03-01');
-  await click('New');
-  await page.getByLabel('New template name').fill('Temporary');
-  await page.locator('.sheet-layout-actions').getByText('Save', { exact: true }).click();
+  await click('Edit columns');
   page.once('dialog', dialog => dialog.accept());
   await page.locator('.sheet-template-row').getByText('Delete', { exact: true }).click();
   assert.equal(await page.getByLabel(/Sheet template/).inputValue(), 'Default');
@@ -358,4 +371,223 @@ test('workspace keeps one form and the selected output across the 830px boundary
       assert.equal(await page.locator('.sheet-preview').isVisible(), true);
     }
   }
+});
+
+test('Designer keeps both drafts and the submitted order across phone and wide layouts', async t=>{
+  const {page,click,name,item,roll,copied,summary}=await workspace(t);
+  await name.fill('Rin');
+  await click('Save');
+  await item.fill('Striking');
+  await roll.fill('20');
+  await click('Generate Summary');
+  const original=await copied();
+  await item.fill('Longsword');
+  await click('Designer');
+  await click('Edit line 1');
+  await page.getByLabel('Label for Character',{exact:true}).first().fill('Hero');
+  await click('Save');
+  await click('Sheet');
+  await click('Add blank column');
+  for(const width of [320,390,829,830,1200]){
+    await page.setViewportSize({width,height:700});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.equal(await page.locator('.sheet-layout-column').count(),16);
+  }
+  await click('Undo');
+  await click('Summary');
+  await click('Markdown');
+  assert.match(await page.locator('.designer-preview pre').innerText(),/Hero:/);
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('West');
+  await click('Save template');
+  assert.equal(await page.getByText('In use: Default').isVisible(),true);
+  await click('Save and use');
+  assert.ok(await page.locator('#item-name').isVisible());
+  assert.equal(await copied(),original);
+  assert.match(await summary.innerText(),/Hero:.*Rin/);
+  assert.match(await summary.innerText(),/Striking/);
+  assert.equal(await item.inputValue(),'Longsword');
+});
+
+test('touch navigation, keyboard movement and session-only templates preserve the form', async t=>{
+  const {page,button,click,name,level,copied}=await workspace(t,true);
+  await name.fill('Mira');
+  await level.fill('5');
+  await button('Designer').tap();
+  await button('Move line 2 up').press('Enter');
+  assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Move line 1 down');
+  await button('Jump to preview ↓').tap();
+  assert.ok(await page.locator('.designer-preview:focus').count());
+  await button('Back to editor ↑').tap();
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Portable');
+  await click('Save and use');
+  await page.getByText(/Session only/).waitFor();
+  await click('Crafting');
+  assert.equal(await copied(),undefined);
+  await click('Save');
+  await name.fill('June');
+  await click('Save');
+  await click('Designer');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Local');
+  await click('Save and use');
+  assert.ok(await page.locator('#item-name').isVisible());
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('pf2e-crafting.characters.v1')).characters);
+  assert.deepEqual(saved.map(p=>p.activeSummaryTemplate),['Portable','Local']);
+});
+
+test('storage failure and declined replacement preserve the template draft',async t=>{
+  const {page,click,name,level}=await workspace(t);
+  await name.fill('Ben');
+  await level.fill('5');
+  await click('Save');
+  await click('Designer');
+  await click('Edit line 1');
+  const label=page.getByLabel('Label for Character',{exact:true}).first();
+  await label.fill('Who');
+  await click('Save');
+  page.once('dialog', d=>d.dismiss());
+  await click('Save template');
+  await page.getByRole('button',{name:'Who',exact:true}).waitFor();
+  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new Error('Storage full')}});
+  page.once('dialog', d=>d.accept());
+  await click('Save and use');
+  await page.getByText('Storage full').waitFor();
+  await click('Edit line 1');
+  assert.equal(await label.inputValue(),'Who');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pf2e-crafting.characters.v1')).characters[0].summaryTemplates),undefined);
+});
+
+test('combined sheet cells and custom Discord lines work on batches without losing edits',async t=>{
+  const {page,click,name,item,roll,date,copied}=await workspace(t);
+  await name.fill('Faye');
+  await click('Start batch');
+  await item.fill('Striking');
+  await date.fill('2026-04-02');
+  await roll.fill('22');
+  await click('Add to batch');
+  await item.fill('Longsword');
+  await roll.fill('20');
+  await click('Add to batch');
+  await item.fill('Draft');
+  await click('Designer');
+  await click('Edit line 1');
+  await page.getByLabel('Label for Character',{exact:true}).first().fill('Crafter');
+  await click('Save');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Guild');
+  await click('Save and use');
+  await click('Designer');
+  await click('Sheet');
+  await click('Edit Activity');
+  const first=page.getByRole('dialog');
+  await click('+ Field');
+  await first.getByLabel('Field 2').selectOption('item');
+  await click('+ Field');
+  await first.getByLabel('Field 3').selectOption('client');
+  await click('Save');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Client log');
+  await click('Save and use');
+  assert.ok(await page.locator('#item-name').isVisible());
+  await click('Copy Discord batch');
+  assert.equal((await copied()).split('**Crafter:** Faye').length,3);
+  await click('Sheet rows');
+  await click('Copy with headers');
+  const rows=(await copied()).split('\n');
+  assert.equal(rows.length,3);
+  assert.equal(rows[1].split('\t')[0],'Crafting, Striking');
+  assert.equal(rows[2].split('\t')[0],'Crafting, Longsword');
+  assert.equal(await item.inputValue(),'Draft');
+});
+
+test('dialog cancel restores focus, save updates a draft, Use once bypasses storage',async t=>{
+  const {page,click,name,item,summary}=await workspace(t);
+  await name.fill('Test');
+  await click('Save');
+  await item.fill('Striking');
+  await click('Generate Summary');
+  const stored=()=>page.evaluate(()=>localStorage.getItem('pf2e-crafting.characters.v1'));
+  const before=await stored();
+  await page.setViewportSize({width:320,height:710});
+  await click('Designer');
+  await click('Edit line 1');
+  const modal=page.getByRole('dialog');
+  const label=modal.getByLabel('Label for Character');
+  await label.fill('Discard');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Edit line 1');
+  await click('Edit line 1');
+  assert.equal(await label.inputValue(),'Character');
+  await label.fill('Name');
+  await click('Save');
+  await click('Edit line 4');
+  assert.equal(await modal.getByLabel('Separator').inputValue(),' | ');
+  assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
+  await click('Cancel');
+  const add = page.getByRole('button',{name:'+ Add field',exact:true});
+  assert.equal(await add.count(),1);
+  const lines = page.locator('.design-list > .design-row');
+  const count = await lines.count();
+  await add.click();
+  assert.equal(await modal.getByLabel('Field 1').inputValue(),'item');
+  await click('+ Field');
+  await modal.getByLabel('Field 2').selectOption('client');
+  await click('Cancel');
+  assert.equal(await lines.count(),count);
+  assert.ok(await add.evaluate(b=>b===document.activeElement));
+  await add.click();
+  const type = modal.getByLabel('Line type');
+  for (const kind of ['Text','Divider','Blank','Fields','Heading']) await type.selectOption(kind);
+  await modal.getByLabel('Heading',{exact:true}).fill('Project');
+  await click('Save');
+  page.once('dialog',d=>d.dismiss());
+  await click('Crafting');
+  await click('Use once');
+  assert.match(await summary.innerText(),/Name:.*Test/);
+  assert.match(await summary.innerText(),/## Project/);
+  assert.equal(await stored(),before);
+});
+
+test('grip reorder in both formats and nested fields commits once or cancels',async t=>{
+  const {page,click}=await workspace(t,true);
+  await page.setViewportSize({width:1120,height:950});
+  await click('Designer');
+  const drag=async(rows,from,to,escape=false)=>{
+    const a=await rows.nth(from).locator('.drag-grip').boundingBox();
+    const b=await rows.nth(to).boundingBox();
+    await page.mouse.move(a.x+10,a.y+10);
+    await page.mouse.down();
+    await page.mouse.move(a.x+10,b.y+(to>from?b.height-5:5),{steps:6});
+    assert.equal(await page.locator('.moving').count(),1);
+    assert.equal(await page.locator('.insert-before,.insert-after').count(),1);
+    if(escape) await page.keyboard.press('Escape');
+    await page.mouse.up();
+  };
+  const rows=page.locator('.design-list > .design-row');
+  for(const tab of ['Summary','Sheet']){
+    await click(tab);
+    const titles=rows.locator('.row-title');
+    const before=await titles.allTextContents();
+    await drag(rows,0,2,true);
+    assert.deepEqual(await titles.allTextContents(),before);
+    await drag(rows,2,0);
+    assert.equal((await titles.allTextContents())[0],before[2]);
+    await click('Undo');
+    assert.deepEqual(await titles.allTextContents(),before);
+    assert.ok(await page.getByRole('button',{name:'Undo'}).isDisabled());
+  }
+  await click('Duplicate Date');
+  assert.equal(await rows.count(),16);
+  await click('Undo');
+  await click('Summary');
+  await click('Edit line 4');
+  const parts=page.locator('dialog .design-row');
+  await drag(parts,0,1);
+  assert.equal(await parts.first().locator('select').inputValue(),'dc');
+  await click('Save');
+  assert.match(await rows.nth(3).innerText(),/DC \| Item Level/);
+  await click('Undo');
+  assert.match(await rows.nth(3).innerText(),/Item Level \| DC/);
 });

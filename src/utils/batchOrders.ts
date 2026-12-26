@@ -1,8 +1,9 @@
 import { calculateEndDate, completionDate, formatSummary, getResultType, type CraftingInput } from "./crafting";
-import { formatSheetRow } from "./sheetOutput";
-import { formatLayoutRow, formatLayoutWithHeaders, type SheetLayout } from "./sheetLayout";
+import { captureOrder, renderSheet } from "./outputFields";
+import { type SheetLayout } from "./sheetLayout";
 import type { OrderForm } from "./orderForm";
 
+export { captureOrder };
 export const BATCH_STORAGE_KEY = "pf2e-crafting-batch-v1";
 
 // Preserve both editable controls and the calculated snapshot.
@@ -63,16 +64,17 @@ export function replaceOrder(orders: BatchOrder[], order: BatchOrder): BatchOrde
     : [...orders, order];
 }
 
+export function batchSnapshots(orders: BatchOrder[]) {
+  return orders.map(({ input }) => captureOrder(input));
+}
+
 export function batchSummary(orders: BatchOrder[]): string {
   return orders.map(({ input }) => formatSummary(input,
     getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll)).trim()).join("\n\n");
 }
 
 export function batchSheet(orders: BatchOrder[], layout: SheetLayout, headers = false): string {
-  return orders.map(({ input }, index) => {
-    const row = formatSheetRow(input, getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll));
-    return headers && index === 0 ? formatLayoutWithHeaders(row, layout) : formatLayoutRow(row, layout);
-  }).join("\n");
+  return batchSnapshots(orders).map((order,i)=>renderSheet(order,layout,headers && i===0)).join("\n");
 }
 
 // Storage is untrusted input. Check all fields and discard unknown properties.

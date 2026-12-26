@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import type { Output } from "../hooks/useOutput";
 import type { BatchControls } from "../hooks/useOrderSession";
 import type { SheetTemplates } from "../hooks/useSheetTemplates";
-import { batchSheet, batchSummary } from "../utils/batchOrders";
-import { formatLayoutRow, formatLayoutWithHeaders } from "../utils/sheetLayout";
-import SheetEditor from "./SheetEditor";
+import { batchSnapshots } from "../utils/batchOrders";
+import { renderSheet } from "../utils/outputFields";
+import { renderSummary } from "../utils/summaryLayout";
 
 interface Props {
   batch: Pick<BatchControls, "active" | "orders" | "setNotice">;
@@ -15,44 +15,48 @@ interface Props {
 export default function OutputSection({ batch, output, sheets }: Props) {
   const { active, orders } = batch;
   const { snapshot, mode, setMode, copy } = output;
-  const { sheetLayout } = sheets;
-  const summary = useMemo(() => active ? batchSummary(orders) : snapshot.summary,
-    [active, orders, snapshot.summary]);
-  const sheet = useMemo(() => active ? batchSheet(orders, sheetLayout) : formatLayoutRow(snapshot.row, sheetLayout),
-    [active, orders, sheetLayout, snapshot.row]);
-
-  if (!summary) return null;
-  const columns = sheetLayout.filter(column => column.enabled);
-
-  function copySelectedOutput(headers = false) {
-    if (active) {
-      const text = mode === "summary" ? summary : headers ? batchSheet(orders, sheetLayout, true) : sheet;
-      const message = mode === "summary" ? "Discord batch copied!" : "Sheet batch copied!";
-      void copy(text, message).catch(() => batch.setNotice("Could not copy. Select the batch preview and copy it manually."));
-    } else if (mode === "summary") {
-      void copy(summary, "Summary copied to clipboard!");
-    } else if (headers) {
-      void copy(formatLayoutWithHeaders(snapshot.row, sheetLayout), "Sheet headers and row copied!");
-    } else if (sheet) {
-      void copy(sheet, "Sheet row copied to clipboard!");
-    }
+  const { sheet, summary: summaryTemplates } = sheets;
+  const snapshots = useMemo(()=>active ? batchSnapshots(orders) : snapshot ? [snapshot] : [],[active,orders,snapshot]);
+  const summaries = snapshots.map(order=>renderSummary(order,summaryTemplates.layout));
+  const summary = active ? summaries.map(text=>text.trim() || "(No matching lines)").join("\n\n") : summaries[0];
+  const sheetText = (headers=false)=>snapshots.map((order,i)=>renderSheet(order,sheet.layout,headers && !i)).join("\n");
+  if (!snapshots.length) return null;
+  const columns = sheet.layout.filter(column => column.enabled);
+  const templates = mode==="sheet" ? sheet : summaryTemplates;
+  function copySelectedOutput(headers=false) {
+    const text = mode==="summary" ? summary : sheetText(headers);
+    void copy(text, mode==="summary" ? active ? "Discord batch copied!" : "Summary copied to clipboard!" :
+      active ? "Sheet batch copied!" : "Sheet row copied to clipboard!")
+      .catch(()=>batch.setNotice("Could not copy. Select the preview and copy manually."));
   }
 
   return (
     <div className="output-section">
+      <div className="sheet-template-row">
+        <label>{templates.title} template
+          <select value={templates.temporary ? "" : templates.collection.active} onChange={e=>templates.select(e.target.value,true)}>
+            {templates.temporary && <option value="" disabled>Temporary layout</option>}
+            {templates.collection.templates.map(t=><option key={t.name}>{t.name}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={()=>sheets.setTab(mode)}>{mode==="sheet"?"Edit columns":"Edit summary"}</button>
+      </div>
+      {!sheets.tab && templates.notice && <p role="status">{templates.notice}</p>}
       <div className="output-controls">
         <button type="button" aria-pressed={mode === "summary"}
           onClick={() => setMode("summary")}>Summary</button>
         <button type="button" aria-pressed={mode === "sheet"}
           onClick={() => setMode("sheet")}>{active ? "Sheet rows" : "Sheet row"}</button>
-        {mode === "summary" && <button type="button" onClick={() => copySelectedOutput()}>
+        {mode === "summary" && <button type="button" disabled={!summary.trim()} onClick={() => copySelectedOutput()}>
           {active ? "Copy Discord batch" : "Copy summary"}
         </button>}
       </div>
-      {mode === "summary" ? <pre className="output-pre">{summary}</pre> : <>
-        <SheetEditor sheets={sheets} batchActive={active}
-          copySelectedOutput={() => copySelectedOutput()} copySheetWithHeaders={() => copySelectedOutput(true)} />
-        {sheet.split("\n").map((row, index) => {
+      {mode === "summary" ? <pre className="output-pre">{summary.trim() ? summary : "No matching lines. Choose another layout."}</pre> : <>
+        <div className="sheet-layout-actions">
+          <button type="button" onClick={()=>copySelectedOutput()}>{active?"Copy sheet batch":"Copy sheet row"}</button>
+          <button type="button" onClick={()=>copySelectedOutput(true)}>Copy with headers</button>
+        </div>
+        {sheetText().split("\n").map((row, index) => {
           const cells = row.split("\t");
           return <div className="sheet-preview" key={active ? orders[index].id : "single"}
             aria-label={active ? `Sheet order ${index + 1} preview` : "Sheet row preview"}>

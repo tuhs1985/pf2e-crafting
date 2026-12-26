@@ -158,3 +158,90 @@ test('blank fields retain the single-order defaults and survive saving', () => {
   assert.equal(batch.orderConflicts(empty, [order('other', { startDate: '' })]).length, 0);
   assert.ok(batch.batchSummary(restored.orders).includes('(0)'));
 });
+
+const fixture = require('./output-fixture.json');
+test('default batch text and headers match pre-Designer orders', () => {
+  assert.equal(batch.batchSummary(fixture.orders), fixture.summary);
+  assert.equal(batch.batchSheet(fixture.orders, layout.defaultSheetLayout(), true), fixture.sheet);
+});
+
+test('submitted fields are immutable and independent of pending edits', () => {
+  const draft = { ...input, craftingFee: {overrideGp: 0} };
+  const snapshot = batch.captureOrder(draft, 'Success');
+  draft.itemName = 'Changed';
+  draft.craftingFee.overrideGp = 10;
+  assert.equal(snapshot.fields.item, 'Striking');
+  assert.equal(snapshot.fields.fee, '0');
+  assert.ok(Object.isFrozen(snapshot.fields));
+  assert.throws(() => batch.captureOrder({...draft, costModifier:'-foo'}, 'Success'));
+  assert.equal(snapshot.fields.item, 'Striking');
+});
+
+test('batch presentation reads only accepted orders', () => {
+  const saved = order('a');
+  saved.form.itemName = 'Unsaved';
+  assert.equal(batch.batchSnapshots([saved,order('b',{itemName:'New'})]).map(o=>o.fields.item).join(','), 'Striking,New');
+});
+
+test('layout validation bounds references, identities and file versions', () => {
+  const d = load('summaryLayout');
+  const lines = d.defaultSummary();
+  assert.equal(d.parseSummary(d.serializeSummary(lines)).length, lines.length);
+  for (const bad of [[...lines,lines[0]],Array(41).fill(lines[0]),[{...lines[0],parts:[{field:"constructor",label:""}]}]]) {
+    assert.throws(()=>d.validateSummary(bad));
+  }
+  assert.throws(()=>d.parseSummary(JSON.stringify({version:9,kind:'summary',lines})));
+  const columns=layout.defaultSheetLayout();
+  columns[0].fields=['item','status'];
+  assert.equal(layout.parseSheetLayout(layout.serializeSheetLayout(columns))[0].fields.join(','),'item,status');
+  columns[0].fields=['__proto__'];
+  assert.throws(()=>layout.validateSheetLayout(columns));
+});
+test('summary rendering joins present fields, preserves zero, and protects mentions',()=>{
+  const d=load('summaryLayout');
+  const orders=batch.batchSnapshots(fixture.orders);
+  assert.equal(orders.map(o=>d.renderSummary(o,d.defaultSummary()).trim()).join('\n\n'),fixture.summary);
+  const line={...d.defaultSummary()[0],parts:['item','client','dc'].map(field=>({field,label:''})),separator:', '};
+  const o=batch.captureOrder({...input,itemName:'@everyone',clientName:'',craftingDC:0});
+  assert.equal(d.renderSummary(o,[line]).trim(),'@\u200beveryone, 0');
+});
+test('combined sheet cells sanitize after joining and preserve numeric signs',()=>{
+  const d=load('outputFields');
+  const columns=layout.defaultSheetLayout();
+  columns[0].fields=['item','client','status'];
+  columns[0].separator=', ';
+  columns[7].negative=true;
+  const row=d.renderSheet(batch.captureOrder({...input,itemName:'=a\tb',clientName:''}),columns).split('\t');
+  assert.equal(row[0],"'=a b, Success");
+  assert.equal(row[7],'-19');
+});
+
+test('extended profiles round trip both selections, reject collisions and preserve legacy files',()=>{
+  const p=load('characterProfiles'), d=load('summaryLayout');
+  const base={name:'Kosta',level:10,proficiency:'master'};
+  const lines=d.defaultSummary();
+  const profile={...base,summaryTemplates:[{name:'Default',layout:lines},{name:'West',layout:lines.slice(0,1)}],
+    activeSummaryTemplate:'West',sheetTemplates:[{name:'Default',layout:layout.defaultSheetLayout()}],activeSheetTemplate:'Default'};
+  const file=p.serializeProfiles([profile]);
+  assert.equal(JSON.parse(file).version,2);
+  assert.equal(p.parseProfiles(file)[0].activeSummaryTemplate,'West');
+  assert.equal(JSON.parse(p.serializeProfiles([base])).version,1);
+  assert.throws(()=>p.validateProfile({...profile,activeSummaryTemplate:'missing'}));
+  assert.throws(()=>p.validateProfile({...profile,summaryTemplates:[...profile.summaryTemplates,{name:'west',layout:lines}]}));
+  assert.throws(()=>layout.parseSheetLayout(d.serializeSummary(lines)));
+  assert.throws(()=>d.parseSummary(' '.repeat(100001)));
+});
+
+test('custom text cannot ping and supported mentions and Discord links stay intact',()=>{
+  const d=load('summaryLayout');
+  const discordRollLink='https://discord.com/channels/@me/123/456';
+  const clientDiscordId='695405739405082675';
+  const order=batch.captureOrder({...input,discordRollLink,clientDiscordId});
+  const message=d.renderSummary(order,[...d.defaultSummary(),{...d.newLine(11,'Text'),text:'@everyone'}]);
+  assert.ok(message.includes('for <@'+clientDiscordId+'>'));
+  assert.ok(message.includes('[Success (25)]('+discordRollLink+')'));
+  assert.ok(!message.includes('@everyone'));
+  const heading={...d.newLine(13,'Heading'),when:'Failure',text:'Loss'};
+  assert.equal(d.renderSummary(order,[heading]),'');
+  assert.equal(d.renderSummary(batch.captureOrder(input,'Failure'),[heading]),'## Loss\n');
+});

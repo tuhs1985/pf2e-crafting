@@ -7,6 +7,7 @@ tools. Preserve existing work, attachments, browser data and upstream data.
 Do not silently install, initialize or upgrade workflow tools.
 
 For UI changes, consult the [shared TUHSRPG app conventions](docs/TUHSRPG-UI.md).
+For Designer changes, follow the [shared Designer standard](docs/TUHSRPG-DESIGNER.md).
 
 Update [Unreleased](CHANGELOG.md#unreleased) alongside each user-facing
 change without waiting for a reminder. Database updates and bug fixes are

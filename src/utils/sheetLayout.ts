@@ -4,11 +4,39 @@ export const DEFAULT_SHEET_COLUMNS = [
   "Cost (after reduction)", "Crafting fee", "Total charged",
 ] as const;
 
-export type SheetColumn = { id: number | string; label: string; enabled: boolean; negative?: boolean };
+// These first 15 keys correspond to the permanent numeric sheet IDs.
+export const legacyKeys = ["activity", "date", "character", "description", "status", "level", "dcMod", "dc",
+  "assured", "roll", "client", "link", "cost", "fee", "total"] as const;
+export const fieldLabels = {
+  activity: "Activity type", date: "End date", character: "Character", description: "Description", status: "Status",
+  level: "Item Level", dcMod: "DC Mod", dc: "DC", assured: "Assured?", roll: "Roll", client: "Client",
+  link: "Discord roll link", cost: "Cost", fee: "Crafting fee", total: "Total charged",
+  item: "Item name", quantity: "Quantity", start: "Start date", days: "Days", minimum: "Material amount",
+  characterLevel: "Character level", proficiency: "Proficiency", rarity: "Rarity", category: "Category",
+  setup: "Setup days", extra: "Additional days", material: "Material", upgrade: "Upgrade from",
+  fullActivity: "Activity with client", result: "Result with roll", details: "Cost with details",
+  loss: "Materials on failure", stone: "Runestone on failure",
+};
+export type Field = keyof typeof fieldLabels;
+export const isField = (v: unknown): v is Field => typeof v === "string" && Object.hasOwn(fieldLabels, v);
+
+export type SheetColumn = { id: number | string; label: string; enabled: boolean; negative?: boolean; fields?: Field[]; separator?: string };
 export type SheetLayout = SheetColumn[];
 const NUMERIC_COLUMN_IDS = new Set([5, 7, 9, 12, 13, 14]);
 export const isNumericSheetColumn = (id: SheetColumn["id"]): boolean =>
   typeof id === "number" && NUMERIC_COLUMN_IDS.has(id);
+
+export const numericFields = new Set<Field>(["level","dc","roll","cost","fee","total","quantity","minimum","characterLevel","setup","extra"]);
+export function columnFields(column: SheetColumn): Field[] {
+  return column.fields ?? (typeof column.id === "number" ? [legacyKeys[column.id]] : []);
+}
+export function canNegate(column: SheetColumn) {
+  const fields = columnFields(column);
+  return fields.length === 1 && numericFields.has(fields[0]);
+}
+export function validText(text: unknown, max: number): text is string {
+  return typeof text === "string" && text.length <= max && !/[\t\r\n\u2028\u2029]/.test(text);
+}
 
 export function defaultSheetLayout(): SheetLayout {
   return DEFAULT_SHEET_COLUMNS.map((label, id) => ({ id, label, enabled: id < 11 }));
@@ -20,16 +48,21 @@ export function validateSheetLayout(value: unknown): SheetLayout {
   }
   const columns = value.map((entry): SheetColumn => {
     if (!entry || typeof entry !== "object") throw new Error("This sheet layout has an invalid column.");
-    const { id, label, enabled, negative } = entry as Partial<SheetColumn>;
+    const { id, label, enabled, negative, fields, separator } = entry as Partial<SheetColumn>;
     const base = typeof id === "number" && Number.isSafeInteger(id) && id >= 0 && id < DEFAULT_SHEET_COLUMNS.length;
     const blank = typeof id === "string" && /^blank-[1-9]\d*$/.test(id);
-    if ((!base && !blank) || typeof label !== "string" || (base && !label.trim()) ||
+    const custom = typeof id === "string" && /^custom-[1-9]\d*$/.test(id);
+    if (custom && fields === undefined) throw new Error("A custom column needs fields.");
+    if (fields !== undefined && ((!base && !custom) || !Array.isArray(fields) || !fields.length || fields.length > 8 ||
+      !fields.every(isField) || new Set(fields).size !== fields.length)) throw new Error("Invalid sheet fields.");
+    if (separator !== undefined && (!fields || !validText(separator, 30))) throw new Error("Invalid separator.");
+    if ((!base && !blank && !custom) || typeof label !== "string" || (!blank && !label.trim()) ||
       (blank && label !== "") || label.length > 60 || /[\t\r\n\u2028\u2029]/.test(label) ||
       typeof enabled !== "boolean" ||
-      (negative !== undefined && (typeof negative !== "boolean" || !isNumericSheetColumn(id!)))) {
+      (negative !== undefined && (typeof negative !== "boolean" || !(fields ? fields.length === 1 && numericFields.has(fields[0]) : isNumericSheetColumn(id!))))) {
       throw new Error("This sheet layout has an invalid column.");
     }
-    return { id: id!, label: label.trim(), enabled, ...(negative === undefined ? {} : { negative }) };
+    return { id: id!, label: label.trim(), enabled, ...(fields ? {fields, separator: separator ?? ", "} : {}), ...(negative === undefined ? {} : { negative }) };
   });
   const ids = new Set(columns.map(column => column.id));
   const baseIds = columns.filter(column => typeof column.id === "number").map(column => column.id as number);
@@ -45,13 +78,17 @@ export function validateSheetLayout(value: unknown): SheetLayout {
 }
 
 export function parseSheetLayout(text: string): SheetLayout {
+  if (text.length > 100000) throw new Error("Layout too large.");
   const data = JSON.parse(text);
-  if (data?.version !== 1) throw new Error("Choose a sheet layout exported by this app.");
+  if (!(data?.version === 1 && data.kind === undefined && Array.isArray(data.columns) &&
+    !data.columns.some((c: SheetColumn) => c?.fields !== undefined)) &&
+    !(data?.version === 2 && data.kind === "sheet")) throw new Error("Choose a sheet layout exported by this app.");
   return validateSheetLayout(data.columns);
 }
 
 export function serializeSheetLayout(columns: SheetLayout): string {
-  return JSON.stringify({ version: 1, columns: validateSheetLayout(columns) }, null, 2);
+  const format = columns.some(c => c.fields) ? {version: 2, kind: "sheet"} : {version: 1};
+  return JSON.stringify({ ...format, columns: validateSheetLayout(columns) }, null, 2);
 }
 
 export function formatLayoutRow(row: string, columns: SheetLayout): string {

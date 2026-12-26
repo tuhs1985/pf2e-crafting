@@ -1,3 +1,4 @@
+import Designer, { TemplatePicker } from "./components/Designer";
 import { WorkspaceHeader, WorkspaceFooter } from "./components/Workspace";
 import CharacterSection from "./components/CharacterSection";
 import ItemSection from "./components/ItemSection";
@@ -29,21 +30,24 @@ export default function App() {
       return;
     }
     if (batch.active) batch.submit(crafting.craftingInput);
-    else output.generate(crafting.craftingInput, crafting.resultType);
+    else output.generate(crafting.craftingInput, crafting.resultType, sheets.summary.layout);
   }
 
   return (
     <div className="app-container">
       <div className="inner-container">
         <div className="crafting-workspace">
-          <WorkspaceHeader />
-          <section className="crafting-entry-pane" aria-label="Crafting form">
+          <WorkspaceHeader designing={!!sheets.tab} openDesigner={()=>sheets.setTab(output.mode)} closeDesigner={sheets.close}>
+            {sheets.tab && <TemplatePicker key={sheets.tab} editor={sheets[sheets.tab]} />}
+          </WorkspaceHeader>
+          {sheets.tab && <Designer sheets={sheets} />}
+          <section hidden={!!sheets.tab} className="crafting-entry-pane" aria-label="Crafting form">
             <form className="form-card" onChangeCapture={batch.dismissOverlap} onSubmit={handleSubmit} autoComplete="off">
               <CharacterSection
                 fields={orderForm} onChange={updateOrder}
-                sheetLayout={sheets.sheetLayout} sheetTemplates={sheets.sheetTemplates}
-                activeSheetTemplate={sheets.activeSheetTemplate}
-                onSave={sheets.savedProfile} onLoad={sheets.loadProfile}
+                summarySettings={sheets.summarySettings} sheetLayout={sheets.sheet.savedLayout} sheetTemplates={sheets.sheet.collection.templates}
+                activeSheetTemplate={sheets.sheet.collection.active}
+                onSave={sheets.loadProfile} onLoad={sheets.loadProfile}
                 batchActive={batch.active} orderCount={batch.orders.length} batchNotice={batch.notice}
                 startBatch={batch.start} clearBatch={batch.clear}
               />
@@ -56,8 +60,10 @@ export default function App() {
             </form>
           </section>
 
-          <section className="crafting-results-pane" aria-label="Crafting results">
-            {!batch.active && !output.snapshot.summary && (
+          <section hidden={!!sheets.tab} className="crafting-results-pane" aria-label="Crafting results">
+            {!sheets.tab && !output.snapshot && !batch.orders.length && (sheets.summary.notice || sheets.sheet.notice) &&
+              <p role="status">{sheets.summary.notice || sheets.sheet.notice}</p>}
+            {!batch.active && !output.snapshot && (
               <p className="workspace-empty">Generate a summary to see your results here.</p>
             )}
             {batch.active && <BatchOrders batch={batch} />}
@@ -68,7 +74,7 @@ export default function App() {
               </div>
             )}
             {output.copyNotice && !error && <div className="copied-toast">{output.copyNotice}</div>}
-            <OutputSection output={output} sheets={sheets} batch={batch} />
+            {!sheets.tab && <OutputSection output={output} sheets={sheets} batch={batch} />}
             <WorkspaceFooter />
           </section>
         </div>

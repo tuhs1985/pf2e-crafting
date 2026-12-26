@@ -6,10 +6,10 @@ import { type CharacterProfile, type SheetTemplate, profileKey, validateProfile,
   serializeProfiles, mergeProfiles } from './utils/characterProfiles';
 import type { SheetLayout } from './utils/sheetLayout';
 
-type Props = { name: string; level: string; proficiency: Proficiency; sheetLayout: SheetLayout;
+type Props = { summarySettings: Pick<CharacterProfile,"summaryTemplates"|"activeSummaryTemplate">; name: string; level: string; proficiency: Proficiency; sheetLayout: SheetLayout;
   sheetTemplates: SheetTemplate[]; activeSheetTemplate: string; onLoad: (p: CharacterProfile) => void;
   onSave: (p: CharacterProfile) => void; loadDisabled?: boolean };
-export default function CharacterSaves({ name, level, proficiency, sheetLayout, sheetTemplates, activeSheetTemplate, onLoad, onSave, loadDisabled = false }: Props) {
+export default function CharacterSaves({ summarySettings, name, level, proficiency, sheetLayout, sheetTemplates, activeSheetTemplate, onLoad, onSave, loadDisabled = false }: Props) {
   const [loaded, setLoaded] = useState<string>();
   const [picker, setPicker] = useState<'load' | 'delete' | null>(null);
   const [profiles, setProfiles] = useState<CharacterProfile[]>([]);
@@ -29,7 +29,7 @@ export default function CharacterSaves({ name, level, proficiency, sheetLayout, 
   function save() { attempt(() => {
     const templates = sheetTemplates.map(template => profileKey(template.name) === profileKey(activeSheetTemplate)
       ? { ...template, layout: sheetLayout } : template);
-    const profile = validateProfile({ name, level: Number(level), proficiency, sheetLayout,
+    const profile = validateProfile({ ...summarySettings, name, level: Number(level), proficiency, sheetLayout,
       sheetTemplates: templates, activeSheetTemplate });
     const current = readProfiles();
     const replacing = current.filter(p => profileKey(p.name) === profileKey(profile.name));

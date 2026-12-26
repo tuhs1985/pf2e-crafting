@@ -81,3 +81,12 @@ test('formula-looking imported header text is escaped when copied', () => {
   columns[0].label = '=HYPERLINK("bad")';
   assert.equal(formatLayoutWithHeaders('one\ttwo', columns).split('\n')[0].split('\t')[0], '\'=HYPERLINK("bad")');
 });
+
+test('duplicated sheet columns retain independent IDs, values and signs',()=>{
+  const layout=defaultSheetLayout();
+  const extra={id:'custom-1',label:'Spent',enabled:true,fields:['cost'],negative:true,separator:', '};
+  layout.push(extra);
+  assert.equal(parseSheetLayout(serializeSheetLayout(layout)).at(-1).negative,true);
+  assert.throws(()=>validateSheetLayout([...layout,extra]));
+  assert.throws(()=>validateSheetLayout([...layout,{...extra,id:'custom-2',fields:undefined}]));
+});
