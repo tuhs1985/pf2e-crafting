@@ -4,7 +4,7 @@ import { DEFAULT_SHEET_COLUMNS } from "./sheetLayout";
 // Matches the supplied spreadsheet. The copied row contains values only.
 export const SHEET_COLUMNS = DEFAULT_SHEET_COLUMNS;
 
-function safeCell(value: string | number): string {
+export function safeCell(value: string | number): string {
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   const text = value.replace(/[\t\r\n\u2028\u2029]+/g, " ").trim();
   // Spreadsheet apps evaluate text starting with these characters as formulas.

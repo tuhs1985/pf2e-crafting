@@ -11,6 +11,7 @@ function load(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true },
   }).outputText;
   const context = { exports: {}, require: (specifier) => {
+    if (specifier === './summaryLayout') return load('summaryLayout.ts');
     if (specifier === './sheetLayout') return load('sheetLayout.ts');
     throw new Error(`Unexpected import: ${specifier}`);
   } };

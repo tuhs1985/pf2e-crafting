@@ -1,0 +1,144 @@
+{
+  "orders": [
+    {
+      "input": {
+        "character": "Kosta",
+        "characterLevel": 15,
+        "proficiency": "legendary",
+        "clientName": "Alice",
+        "itemName": "Striking",
+        "itemLevel": 4,
+        "itemRarity": "common",
+        "itemCategory": "equipment",
+        "itemBulk": "0",
+        "itemCost": 65,
+        "quantity": 1,
+        "hasFormula": true,
+        "formulaOption": "",
+        "startDate": "2026-10-29",
+        "setupDays": 1,
+        "additionalDays": 2,
+        "useAssurance": false,
+        "naturalRoll": "",
+        "craftingDC": 19,
+        "dcAdjustment": 0,
+        "craftingRoll": 25
+      }
+    },
+    {
+      "input": {
+        "character": "Kosta",
+        "characterLevel": 15,
+        "proficiency": "legendary",
+        "clientName": "Alice",
+        "itemName": "Arrows",
+        "itemLevel": 4,
+        "itemRarity": "common",
+        "itemCategory": "equipment",
+        "itemBulk": "0",
+        "itemCost": 65,
+        "quantity": 1,
+        "hasFormula": true,
+        "formulaOption": "",
+        "startDate": "2026-10-29",
+        "setupDays": 1,
+        "additionalDays": 2,
+        "useAssurance": false,
+        "naturalRoll": "",
+        "craftingDC": 19,
+        "dcAdjustment": 0,
+        "craftingRoll": 31,
+        "ammunitionPackSize": 10,
+        "craftingFee": {}
+      }
+    },
+    {
+      "input": {
+        "character": "Kosta",
+        "characterLevel": 15,
+        "proficiency": "legendary",
+        "clientName": "Alice",
+        "itemName": "Striking",
+        "itemLevel": 4,
+        "itemRarity": "common",
+        "itemCategory": "equipment",
+        "itemBulk": "0",
+        "itemCost": 65,
+        "quantity": 1,
+        "hasFormula": true,
+        "formulaOption": "",
+        "startDate": "2026-10-29",
+        "setupDays": 1,
+        "additionalDays": 2,
+        "useAssurance": false,
+        "naturalRoll": "",
+        "craftingDC": 19,
+        "dcAdjustment": 0,
+        "craftingRoll": 14,
+        "upgradeFrom": "A"
+      }
+    },
+    {
+      "input": {
+        "character": "Kosta",
+        "characterLevel": 15,
+        "proficiency": "legendary",
+        "clientName": "Alice",
+        "itemName": "Striking",
+        "itemLevel": 4,
+        "itemRarity": "common",
+        "itemCategory": "equipment",
+        "itemBulk": "0",
+        "itemCost": 65,
+        "quantity": 1,
+        "hasFormula": true,
+        "formulaOption": "",
+        "startDate": "2026-10-29",
+        "setupDays": 1,
+        "additionalDays": 2,
+        "useAssurance": false,
+        "naturalRoll": "",
+        "craftingDC": 19,
+        "dcAdjustment": 0,
+        "craftingRoll": 1,
+        "runeTransfer": "runestone",
+        "runestoneCost": 3
+      }
+    },
+    {
+      "input": {
+        "character": "Kosta",
+        "characterLevel": 15,
+        "proficiency": "legendary",
+        "clientName": "Alice",
+        "itemName": "Striking",
+        "itemLevel": 4,
+        "itemRarity": "common",
+        "itemCategory": "equipment",
+        "itemBulk": "0",
+        "itemCost": 65,
+        "quantity": 1,
+        "hasFormula": true,
+        "formulaOption": "",
+        "startDate": "2026-10-29",
+        "setupDays": 1,
+        "additionalDays": 2,
+        "useAssurance": false,
+        "naturalRoll": "",
+        "craftingDC": 19,
+        "dcAdjustment": 0,
+        "craftingRoll": 25,
+        "preciousMaterial": {
+          "name": "Silver",
+          "grade": "Low",
+          "minimumGpPerItem": 2.2
+        },
+        "craftingFee": {
+          "overrideGp": 1
+        }
+      }
+    }
+  ],
+  "summary": "**Character:** Kosta\n**Activity:** Crafting 1 x Striking for Alice\n**Days:** 10/29-10/31\n**Item Level:** 4 | **DC:** 19\n**Result:** Success (25)\n**Cost:** 32.5 gp (reduced by 32.5 gp)\n\n**Character:** Kosta\n**Activity:** Crafting 10 Arrows (1 pack) for Alice\n**Days:** 10/29-10/31\n**Item Level:** 4 | **DC:** 19\n**Result:** Critical Success (31)\n**Cost:** 32.5 gp (reduced by 32.5 gp)\n**Crafting fee:** 32.5 gp\n**Total charged:** 65 gp\n\n**Character:** Kosta\n**Activity:** Upgrade 1 x (A → Striking) for Alice\n**Days:** 10/29\n**Item Level:** 4 | **DC:** 19\n**Result:** Failure (14)\n**Cost:** 0 gp\n**Materials:** 0 gp lost; 32.5 gp recoverable\n\n**Character:** Kosta\n**Activity:** Transfer 1 x Striking to a runestone for Alice\n**Days:** 10/29\n**Item Level:** 4 | **DC:** 19\n**Result:** Critical Failure (1)\n**Cost:** 3.325 gp\n**Materials:** 0.325 gp lost; 2.925 gp recoverable\n**Runestone:** 3 gp purchased\n\n**Character:** Kosta\n**Activity:** Crafting 1 x Striking (Silver, Low) for Alice\n**Days:** 10/29-10/31\n**Item Level:** 4 | **DC:** 19\n**Result:** Success (25)\n**Cost:** 32.5 gp (reduced by 32.5 gp) (includes at least 2.2 gp of silver)\n**Crafting fee:** 1 gp\n**Total charged:** 33.5 gp",
+  "sheet": "Activity\tDate\tCharacter\tDescription\tStatus\tLevel\tDC Mod (rarity, etc.)\tDC\tAssured?\tRoll Result\tClient\nCrafting\t2026-10-31\tKosta\t1 x Striking\tSuccess\t4\t\t19\tFALSE\t25\tAlice\nCrafting\t2026-10-31\tKosta\t10 Arrows (1 pack)\tCritical Success\t4\t\t19\tFALSE\t31\tAlice\nUpgrade\t2026-10-29\tKosta\t1 x Striking (from A)\tFailure\t4\t\t19\tFALSE\t14\tAlice\nTransfer\t2026-10-29\tKosta\t1 x Striking to runestone\tCritical Failure\t4\t\t19\tFALSE\t1\tAlice\nCrafting\t2026-10-31\tKosta\t1 x Striking\tSuccess\t4\t\t19\tFALSE\t25\tAlice"
+}

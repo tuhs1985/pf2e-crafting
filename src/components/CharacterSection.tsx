@@ -4,6 +4,7 @@ import type { CharacterProfile, SheetTemplate } from "../utils/characterProfiles
 import type { SheetLayout } from "../utils/sheetLayout";
 
 interface Props {
+  summarySettings: Pick<CharacterProfile,"summaryTemplates"|"activeSummaryTemplate">;
   fields: CharacterFields;
   onChange: (patch: Partial<CharacterFields>) => void;
   sheetLayout: SheetLayout;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 export default function CharacterSection({
-  fields, onChange, sheetLayout, sheetTemplates, activeSheetTemplate, onSave, onLoad,
+  summarySettings, fields, onChange, sheetLayout, sheetTemplates, activeSheetTemplate, onSave, onLoad,
   batchActive, orderCount, batchNotice, startBatch, clearBatch,
 }: Props) {
   const { character, characterLevel, proficiency } = fields;
@@ -48,7 +49,7 @@ export default function CharacterSection({
         />
       </label>
 
-      <CharacterSaves
+      <CharacterSaves summarySettings={summarySettings}
         name={character} level={characterLevel} proficiency={proficiency}
         sheetLayout={sheetLayout} sheetTemplates={sheetTemplates} activeSheetTemplate={activeSheetTemplate}
         loadDisabled={locked} onSave={onSave} onLoad={loadProfile}

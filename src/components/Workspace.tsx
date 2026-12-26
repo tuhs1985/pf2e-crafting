@@ -57,7 +57,7 @@ function useIsStandalone() {
   return isStandalone;
 }
 
-export function WorkspaceHeader() {
+export function WorkspaceHeader({designing,openDesigner,closeDesigner,children}:{children:React.ReactNode;designing:boolean;openDesigner:()=>void;closeDesigner:()=>void}) {
   const [showInstructions, setShowInstructions] = useState(false);
   const isStandalone = useIsStandalone();
 
@@ -98,7 +98,7 @@ export function WorkspaceHeader() {
             <details className="instruction-section">
               <summary>Characters and backups</summary>
               <ul>
-                <li>Save keeps name, level, proficiency, and sheet templates in this browser. A new name creates a save;
+                <li>Save keeps name, level, proficiency, and output templates in this browser. A new name creates a save;
                   a matching name overwrites after confirmation. Item and crafting fields are not saved.</li>
                 <li>Load restores a character. Delete removes its save after confirmation.</li>
                 <li>Export backs up all saved characters. Import restores them and asks before replacing matching names.
@@ -155,7 +155,18 @@ export function WorkspaceHeader() {
               </ul>
             </details>
             <details className="instruction-section">
-              <summary>Sheet output and templates</summary>
+              <summary>Output Designer</summary>
+              <ul>
+                <li>Choose Designer below Show Instructions. Sample orders let you try different outcomes without touching your order or clipboard.</li>
+                <li>Select a row name or Edit. Save applies the row to your draft. Drag the dots or use the arrows to reorder. Checkboxes control visibility.</li>
+                <li>In Summary, choose + Add field. Line type also offers headings, text, dividers and blanks. Use + Field inside the dialog to join values. Markdown shows the exact copy text.</li>
+                <li>Sheet controls spreadsheet columns. Combine fields in a cell with a separator. Missing fields drop out. Only single numeric fields offer Negative.</li>
+                <li>Duplicate copies your draft. Save template keeps the current selection. Save and use activates the layout and returns to Crafting. Use once leaves saved layouts unchanged.</li>
+                <li>Save your character to keep up to ten templates per output. Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
+              </ul>
+            </details>
+            <details className="instruction-section">
+              <summary>Spreadsheet copy</summary>
               <ul>
                 <li>Generate first, then choose Sheet row. Copy sheet row pastes values into an existing sheet;
                   Copy with headers also includes column names. Paste into the first destination cell in Excel or Google Sheets.</li>
@@ -165,16 +176,17 @@ export function WorkspaceHeader() {
                 <li>Discord roll link, Cost (after reduction), Crafting fee, and Total charged start hidden.
                   Money columns contain numbers without gp; fee and total charged are blank when the fee is off.
                   Negative changes a selected numeric value's sign in the sheet only.</li>
-                <li><strong>Templates:</strong> Each character can keep up to 10. New copies the current arrangement;
-                  enter a name and use Save to create and store it. Save also stores edits to the selected template.
-                  Save the character first. Switching warns before discarding unsaved edits; Default cannot be deleted.</li>
-                <li>Character backups include all templates. Export layout downloads the current layout alone;
-                  Import layout previews one for you to review and Save. Older single-layout saves become Default.</li>
+                <li>Character backups include both sets of templates. Older single-layout saves become Default.</li>
               </ul>
             </details>
           </div>
         )}
       </div>
+      <nav className="workspace-modes" aria-label="Workspace">
+        <button type="button" aria-pressed={!designing} onClick={()=>designing && closeDesigner()}>Crafting</button>
+        <button type="button" aria-pressed={designing} onClick={()=>!designing && openDesigner()}>Designer</button>
+          {children}
+        </nav>
     </div>
   );
 }

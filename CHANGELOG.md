@@ -4,6 +4,8 @@ Database updates and bug fixes increment the patch version. New features increme
 
 ## Unreleased
 
+- **2.2.0** Added Output Designer for custom Discord summaries and spreadsheet rows, including combined cells, sample previews, undo, per-character templates and portable layouts. Works with single orders and batches. Add and edit rows in dialogs, drag the six-dot grips or use arrows to reorder, and try a layout with Use once before saving.
+
 ## 2.1.0
 
 - Download `PF2e-Crafting-v2.1.0.html` and open it in a desktop browser to use Crafting offline. No installation or server is needed.

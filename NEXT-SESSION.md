@@ -1,3 +1,15 @@
+# Shared Designer revision 1 - December 26, 2026
+
+Robert approved the [shared standard](docs/TUHSRPG-DESIGNER.md). All three repositories have identical copies and instruction links. Crafting implements the approved interactions for both outputs on `codex/output-designer`. Summary now uses the preview’s + Add field button with Line type inside the dialog. Robert approved shipping the website as 2.2.0 via a pull request to main. [Verification](docs/verification/2026-12-26-designer-layout.md). Keep the changelog entry under Unreleased until the next download milestone. OpenSpec archive pending separate approval.
+
+# Output Designer implemented - 2026-12-25
+
+Local `codex/output-designer` based on `db8d207`. [OpenSpec tasks](openspec/changes/add-output-designer/tasks.md) complete. See [verification](docs/verification/2026-12-25-output-designer.md). Nothing staged or published. Review locally with `npm run dev` and open Designer next to Show Instructions. Retain Unreleased until website preparation, then use a minor bump. Await authorization for Git, archive and release actions.
+
+# Output Designer proposal - 2026-12-21
+
+Local branch `codex/output-designer` starts at `db8d207`. The [OpenSpec proposal](openspec/changes/add-output-designer/proposal.md) covers Summary and Sheet. [Planning checks](docs/verification/2026-12-21-output-designer.md) passed. No implementation has started. Resume from the change's tasks after scope review.
+
 # Standalone release - 2026-12-20
 
 For future website updates, follow the [versioning procedure](docs/WORKFLOW.md#versioned-releases).
@@ -151,3 +163,7 @@ for this documentation workflow.
 ## History: Character Save correction completed
 
 Save now uses the entered name only. New names preserve existing profiles; matching names overwrite after confirmation. Case-insensitive, trimmed matching is retained. Instructions and regression tests updated.
+
+Review the [interactive Designer proposal](docs/previews/designer.html) before adopting shared changes. The sample runs offline and resets on reload.
+
+The shared draft and preview include optional drag handles alongside arrows. Refresh the local preview to try them. No app rollout.

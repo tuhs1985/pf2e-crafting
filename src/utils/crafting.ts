@@ -437,11 +437,11 @@ export function orderCharges(input: CraftingInput, result: string) {
   return { costs, failed, lostCopper, recoverableCopper: suppliedCopper - lostCopper, spent, fee, totalCharged };
 }
 
-export function formatSummary(
+export function summaryValues(
   input: CraftingInput,
   resultType: string,
   endDate?: string
-): string {
+) {
   const { costs, failed, lostCopper, recoverableCopper, spent, fee, totalCharged } = orderCharges(input, resultType);
   const material = input.preciousMaterial;
   const activity = input.runeTransfer
@@ -474,33 +474,41 @@ export function formatSummary(
   }
 
   const gold = (copper: number) => normalizeMoney(copper / 100);
-  let costLine = `**Cost:** ${spent} gp`;
+  let details = `${spent} gp`;
+  let loss = "", stone = "";
   if (failed) {
     if (formulaCost > 0) {
-      costLine += ` (includes +${gold(formulaCost)} gp for formula; formula retained)`;
+      details += ` (includes +${gold(formulaCost)} gp for formula; formula retained)`;
     }
-    costLine += `\n**Materials:** ${gold(lostCopper)} gp lost; ${gold(recoverableCopper)} gp recoverable`;
-    if (runestoneCostCopper > 0) costLine += `\n**Runestone:** ${gold(runestoneCostCopper)} gp purchased`;
+    loss = `${gold(lostCopper)} gp lost; ${gold(recoverableCopper)} gp recoverable`;
+    if (runestoneCostCopper > 0) stone = `${gold(runestoneCostCopper)} gp purchased`;
   } else {
-    if (formulaCost > 0) costLine += ` (includes +${formulaCost / 100} gp for formula)`;
-    costLine += reductionStr;
-    if (runestoneCostCopper > 0) costLine += ` (includes ${gold(runestoneCostCopper)} gp for runestone)`;
+    if (formulaCost > 0) details += ` (includes +${formulaCost / 100} gp for formula)`;
+    details += reductionStr;
+    if (runestoneCostCopper > 0) details += ` (includes ${gold(runestoneCostCopper)} gp for runestone)`;
   }
 
+  const minimum = material ? String(normalizeMoney(material.minimumGpPerItem * input.quantity)) : "";
   if (material) {
-    const minimum = normalizeMoney(material.minimumGpPerItem * input.quantity);
     const amount = `${minimum} gp of ${material.name.toLowerCase()}`;
-    costLine += failed
-      ? ` (initial supply required at least ${amount})`
-      : ` (includes at least ${amount})`;
+    if (!failed) details += ` (includes at least ${amount})`;
+    else if (stone) stone += ` (initial supply required at least ${amount})`;
+    else loss += ` (initial supply required at least ${amount})`;
   }
-
+  let costLine = "**Cost:** " + details;
+  if (loss) costLine += "\n**Materials:** " + loss;
+  if (stone) costLine += "\n**Runestone:** " + stone;
   if (fee !== null) {
     if (!Number.isFinite(fee) || fee < 0) throw new Error("Enter a nonnegative crafting fee in gp.");
     costLine += `\n**Crafting fee:** ${normalizeMoney(fee)} gp`;
     costLine += `\n**Total charged:** ${totalCharged} gp`;
   }
 
+  return { activityWithClient, daysStr, resultDisplay, costLine, minimum, details, loss, stone, feeText: fee === null ? "" : String(normalizeMoney(fee)) };
+}
+
+export function formatSummary(input: CraftingInput, resultType: string, endDate?: string): string {
+  const { activityWithClient, daysStr, resultDisplay, costLine } = summaryValues(input, resultType, endDate);
   return (
     `**Character:** ${input.character}\n` +
     `**Activity:** ${activityWithClient}\n` +

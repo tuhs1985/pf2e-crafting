@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TUHSRPG · Designer preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151515;color:#eee;font:14px Arial,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;color-scheme:dark}
+header{background:#191919;border-bottom:1px solid #414141;padding:8px 12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+header b{color:#aacfee;letter-spacing:1.2px;font-size:11px;text-transform:uppercase;margin-right:6px}
+select{background:#292929;color:inherit;border:1px solid #555;padding:6px;border-radius:6px;font:inherit;max-width:100%}
+iframe{display:block;border:0;flex:1;width:100%;margin:auto;min-height:0;background:#222}
+@media(max-width:550px){header b{display:none}header{padding:5px;gap:4px}select{font-size:13px}}
+</style>
+<header><b>Design preview</b>
+<select id="app" aria-label="Preview app"><option>Crafting</option><option>Earn Income</option><option>Game Summary</option></select>
+<select id="size" aria-label="Preview width"><option value="100%">Fit window</option><option value="375px">Phone · 375px</option><option value="830px">Fold · 830px</option><option value="320px">Small · 320px</option></select>
+</header>
+<iframe title="Interactive Designer"></iframe>
+<template id="shell">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#222;color:#eee;font:16px/1.4 Arial,sans-serif;color-scheme:dark;overflow-wrap:anywhere}
+main{max-width:1096px;margin:auto;padding:0 8px;display:grid;grid-template-columns:minmax(0,53fr) minmax(0,47fr);gap:4px 12px;height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr)}
+header{grid-column:1/-1;max-height:45dvh;overflow:auto;padding-bottom:8px}
+section{overflow:auto;scrollbar-width:thin;scrollbar-color:#555 #222;padding-bottom:10px}
+h1{font-size:clamp(1.2rem,6.3vw,2rem);text-align:center;line-height:1.12;margin:16px 0 8px;padding-inline:24px}
+h2{font-size:1.12rem;margin:0 auto 0 0}p{margin:6px 0}
+small,legend{color:#ccc;font-size:.88rem}
+button,select,input{border:1px solid #777;color:#eee;background:#333;border-radius:5px;font:inherit}
+button{min-height:28px;font-size:.86rem;padding:3px 9px;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,button[aria-pressed=true]{border-color:#9dc6ef}
+button[aria-pressed=true]{background:#384b5e}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #aacfee;outline-offset:2px}
+input:not([type=checkbox]),select{width:100%;height:38px;padding:0 8px;background:#181818;border:1px solid #444;border-radius:8px}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#9dc6ef;flex:none}
+fieldset{border:1px solid #555;border-radius:.85rem;padding:5px 10px 10px;margin:0}
+legend{padding:0 6px}
+article,dialog{background:#262626;border-radius:16px;padding:20px;box-shadow:0 1px 8px #0003;color:#eee}
+article{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+dialog{border:1px solid #555;width:min(448px,calc(100% - 16px));max-height:95dvh}
+dialog::backdrop{background:#000a}
+dialog label,dialog .bar{margin-top:10px}
+.bar,nav,.tabs,.row,.opts,.actions{display:flex;gap:6px;align-items:center}
+.bar,.opts{flex-wrap:wrap}.grow,.bar>label{flex:1}
+.bar>label{display:flex;align-items:center;gap:6px}
+nav button,.tabs button{min-height:35px;font-weight:bold}
+nav select{flex:1}.tabs button{padding-inline:12px}
+.actions button,.views button{flex:1}
+.actions button{min-height:40px;font-weight:bold}
+.primary{background:#111;border-color:#111;font-size:1rem}
+.row{position:relative;padding:5px 0;border-bottom:1px solid #444}
+.grip{display:grid;place-items:center;flex:none;width:26px;height:32px;touch-action:none;cursor:grab;color:#bbb;user-select:none}
+.grip::before{content:"";width:12px;height:18px;background:radial-gradient(circle,currentColor 1.6px,transparent 1.9px) 0 0/6px 6px}
+.grip:hover,.moving .grip{color:#b5dcff}
+.row.moving{background:#384b5e;border-radius:5px;box-shadow:inset 0 0 0 1px #82b5df}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none}
+.row.before::after,.row.after::after{content:"";position:absolute;left:0;right:0;height:3px;background:#81c8ff;border-radius:3px;z-index:1;pointer-events:none}
+.row.before::after{top:-2px}.row.after::after{bottom:-2px}
+@media(pointer:coarse),(max-width:829px){.grip{height:36px;width:30px}}
+@media(max-width:360px){.row .name{font-size:.87rem}.row{gap:3px}}
+.row .name{flex:1;text-align:left;font-size:1rem;padding:0;border:0;background:transparent}
+.row .name:hover{color:#acd6ff}
+.row input:not(:checked)+button{color:#aaa}
+.row .icon{padding:2px;width:28px;flex:none;font-size:1rem}
+.row small{font-size:.77rem;color:#bbb}
+.add{display:block;width:100%;margin-top:8px;background:transparent}
+.link{background:transparent;border:0;font-weight:bold;margin-bottom:7px}
+.portal{position:absolute;top:17px;left:0;background:#111;border:none;padding:2px 5px}
+.sample{background:#181818;border:1px solid #444;border-radius:12px;padding:16px;white-space:pre-wrap;line-height:1.6}
+.sample div+div{margin-top:3px}
+.sample h2{margin-bottom:8px}
+.cell{display:grid;grid-template-columns:40% 1fr;border-bottom:1px solid #444;gap:6px;padding:5px}
+.help{display:block;color:#ccc;font-size:.88rem;line-height:1.5;margin-top:6px}
+.opts label{display:flex;gap:5px;align-items:center;margin-right:8px}
+footer{text-align:center;color:#aaa;font-size:.85rem;margin:14px auto}
+.phone{display:none}
+@media(max-width:829px){
+main{display:block;height:auto;max-width:516px}
+header{max-height:none}section{overflow:visible}
+article,dialog{padding:10px}.phone{display:block}
+nav{display:grid;grid-template-columns:1fr 1fr}
+nav .choose{grid-column:1/-1;display:flex;gap:6px}
+nav .choose select{flex:1}
+button{min-height:34px;padding:3px 7px}.row .icon{width:30px}
+.row{gap:4px}.row small{display:none}
+.tabs button{flex:1;padding:3px 4px}
+h2{font-size:1rem}.sample{padding:10px}
+}
+@media(min-width:830px){.choose{display:contents}}
+@media(max-width:360px){fieldset{padding-inline:6px}.row .icon{width:27px}.bar{gap:4px}}
+</style>
+<main>
+<header>
+<div style="position:relative;display:flow-root"><button class="portal" data-do="about" aria-label="About this preview">⋮</button><h1></h1></div>
+<button class="link" data-do="help" aria-expanded="false">Show Instructions</button>
+<p id="help" hidden>Choose an app and screen width above. Drag the six-dot grip or use the arrows to reorder. Escape cancels a drag. Edit a row, try a sample and compare the save actions. Everything stays in this preview until you reload. No live data or calculations.</p>
+<nav></nav>
+</header>
+<section id="left" aria-label="Editor"></section>
+<section id="right" aria-label="Preview"></section>
+</main>
+<dialog></dialog>
+</template>
+<script>
+const frame=document.querySelector('iframe'),app=document.querySelector('#app'),size=document.querySelector('#size');
+size.onchange=()=>frame.style.maxWidth=size.value;
+const d=frame.contentDocument;
+d.body.append(document.querySelector('#shell').content.cloneNode(true));
+const $=s=>d.querySelector(s), dlg=$('dialog'),left=$('#left'),right=$('#right');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const copy=x=>JSON.parse(JSON.stringify(x));
+const config=[
+ ['PF2e Crafting Generator','Crafting','Westmarch',[
+ ['Character','Kosta Chaosbrand','Text'],['Activity','Crafting 1 × Striking','Text'],['Days','12/25–12/26','Date'],['Item Level | DC','4 | 19','Group'],['Result','Success (25)','Roll'],['Cost','32.5 gp','Money'],['Crafting fee','5 gp','Money','Amount charged for crafting. Blank when the fee is off.'],['Total charged','37.5 gp','Money','Cost plus the fee. Blank when the fee is off.']]],
+ ['PF2e Earn Income','Earn Income','Downtime log',[
+ ['Character','Kosta Chaosbrand','Text'],['Activity','Earn Income','Text'],['Skill','Sailing Lore','Text'],['Task Level','8','Number'],['Days','7','Number'],['Result','Success (26)','Roll'],['Daily income','3 gp','Money'],['Total income','21 gp','Money']]],
+ ['Game Summary','Session','Simple Recap',[
+ ['Session title','The Empty Ferry','Heading'],['Players','Jana, Theo, Mira','List'],['Recap','The party followed the ferryman’s trail to Wharf 4.','Paragraph'],['Rewards','12 gp each','Text'],['Next session','January 9','Date']]]
+];
+let index=0,tab=0,editing=true,view=0,notice='',sample=true;
+const states={};
+function make(){
+ const rows=config[index][3].map(([field],i)=>({key:i,label:field,visible:true,show:!(index===2&&i===0),italic:false,bold:false,when:'Always'}));
+ const name=config[index][2];
+ return {name,active:name,library:new Map([[name,copy(rows)],['Compact',copy(rows.slice(0,3))]]),rows,original:copy(rows),history:[],temporary:null};
+}
+function state(){return states[index+':'+(index===2?0:tab)]??=make()}
+const sheet=()=>index!==2&&tab===1;
+const labels=()=>index===2?['Form','Message layout']:['Summary','Sheet'];
+const fields=()=>config[index][3];
+function btn(text,action,attr=''){return '<button data-do="'+action+'" '+attr+'>'+esc(text)+'</button>'}
+const pressed=v=>'aria-pressed="'+v+'"';
+const options=(values,current)=>values.map((v,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(v)+'</option>').join('');
+function dirty(){const s=state();return JSON.stringify(s.rows)!==JSON.stringify(s.library.get(s.name))}
+function change(fn){
+ const s=state();s.history.push(copy(s.rows));if(s.history.length>50)s.history.shift();fn(s);notice='';render()
+}
+function reorder(from,to){
+ if(from===to)return;
+ change(s=>s.rows.splice(to,0,...s.rows.splice(from,1)));
+ left.querySelectorAll('.row .name')[to].focus({preventScroll:true});
+}
+let drag=null;
+function clearMarker(){
+ if(drag.marker)drag.marker.classList.remove('before','after');
+ drag.marker=null;
+}
+function destination(){
+ const {rows,x,y,from}=drag;
+ const pane=left.getBoundingClientRect();
+ const boxes=rows.map(row=>row.getBoundingClientRect());
+ const first=boxes[0],last=boxes.at(-1);
+ clearMarker();
+ drag.to=from;
+ if(x<first.left-6||x>first.right+6||y<Math.max(0,pane.top,first.top-12)||
+    y>Math.min(d.defaultView.innerHeight,pane.bottom,last.bottom+12))return;
+ const next=boxes.findIndex(b=>y<b.top+b.height/2);
+ const slot=next<0?rows.length:next;
+ drag.to=slot>from?slot-1:slot;
+ if(drag.to===from)return;
+ drag.marker=rows[next<0?rows.length-1:next];
+ drag.marker.classList.add(next<0?'after':'before');
+}
+function scrollDrag(){
+ if(!drag||!drag.active)return;
+ const view=d.defaultView;
+ const wide=view.matchMedia('(min-width:830px)').matches;
+ const pane=left.getBoundingClientRect();
+ const top=wide?pane.top:0,bottom=wide?pane.bottom:view.innerHeight;
+ const {x,y}=drag;
+ if(x>=pane.left&&x<=pane.right&&y>=top&&y<=bottom){
+   const edge=Math.min(52,(bottom-top)/4);
+   const delta=Math.min(0,y-top-edge)+Math.max(0,y-bottom+edge);
+   if(delta){
+     const scroller=wide?left:d.scrollingElement;
+     scroller.scrollTop+=delta/5;
+     destination();
+   }
+ }
+ drag.frame=requestAnimationFrame(scrollDrag);
+}
+function finishDrag(commit=false){
+ if(!drag)return;
+ const {from,to,grip,id,frame,rows,active}=drag;
+ cancelAnimationFrame(frame);
+ clearMarker();
+ rows[from].classList.remove('moving');
+ d.body.classList.remove('dragging');
+ drag=null;
+ if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
+ if(commit&&active)reorder(from,to);
+}
+left.addEventListener('pointerdown',e=>{
+ const grip=e.target.closest('.grip');
+ if(!grip||drag||!e.isPrimary||e.button!==0)return;
+ const rows=Array.from(left.querySelectorAll('.row'));
+ if(rows.length<2)return;
+ e.preventDefault();
+ const from=rows.indexOf(grip.closest('.row'));
+ grip.setPointerCapture(e.pointerId);
+ drag={rows,from,to:from,grip,id:e.pointerId,startX:e.clientX,startY:e.clientY};
+});
+left.addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.active){
+   if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<5)return;
+   drag.active=true;
+   drag.rows[drag.from].classList.add('moving');
+   d.body.classList.add('dragging');
+   drag.frame=requestAnimationFrame(scrollDrag);
+ }
+ destination();
+});
+left.addEventListener('pointerup',e=>{
+ if(drag?.id!==e.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.active)destination();
+ finishDrag(true);
+});
+for(const event of ['pointercancel','lostpointercapture']){
+ left.addEventListener(event,e=>{if(drag?.id===e.pointerId)finishDrag()});
+}
+for(const target of [window,d.defaultView]){
+ target.addEventListener('keydown',e=>{if(e.key==='Escape')finishDrag()});
+ target.addEventListener('blur',()=>finishDrag());
+ target.addEventListener('resize',()=>finishDrag());
+}
+function render(){
+ finishDrag();
+ const s=state(),names=[...s.library.keys()],def=config[index][2];
+ $('h1').textContent=config[index][0];
+ $('nav').innerHTML=btn(config[index][1],'work',pressed(!editing))+btn('Designer','design',pressed(editing))+
+ '<div class="choose"><select id="choose" aria-label="Template">'+options(names,names.indexOf(!editing&&!s.temporary?s.active:s.name))+'</select>'+btn('Files','files')+'</div>';
+ const rows=s.rows.map((r,i)=>{
+   const [name,,type]=fields()[r.key];
+   return '<div class="row"><span class="grip" title="Drag to reorder" aria-hidden="true"></span><input aria-label="Show '+esc(r.label)+'" type="checkbox" data-check="'+i+'" '+(r.visible?'checked':'')+'>'+
+   btn(r.label||name,'edit'+i,'class="name"')+'<small>'+esc(type)+'</small>'+btn('Edit','edit'+i)+
+   btn('⧉','dup'+i,'class="icon" aria-label="Duplicate row '+(i+1)+'"')+
+   btn('↑','up'+i,'class="icon" aria-label="Move row '+(i+1)+' up" '+(i?'':'disabled'))+
+   btn('↓','down'+i,'class="icon" aria-label="Move row '+(i+1)+' down" '+(i===s.rows.length-1?'disabled':''))+'</div>'
+ }).join('');
+ const tools='<div class="bar"><h2>Template designer</h2>'+btn('Undo','undo',s.history.length?'':'disabled')+btn('Preview ↓','jump','class="phone"')+'</div>'+
+ '<div class="bar"><small class="grow">In use: '+esc(s.temporary?'Temporary':s.active)+'</small>'+btn('Duplicate','duplicate')+btn('Delete','delete',s.name===def?'disabled':'')+'</div>'+
+ '<div class="tabs">'+labels().map((name,i)=>btn(name,'tab'+i,pressed(i===tab))).join('')+'</div>';
+ left.innerHTML='<article>'+(editing?tools+'<fieldset><legend>'+(sheet()?'Sheet columns':index===2?tab?'Message layout':'Form fields':'Summary lines')+'</legend>'+rows+btn(sheet()?'+ Add column':'+ Add field','add','class="add"')+'</fieldset>'+
+ '<div class="bar"><small class="grow">'+(dirty()?'Unsaved changes':'Saved in preview')+'</small>'+btn('Reset layout','reset')+btn('Use once','once')+'</div>'+
+ '<div class="actions">'+btn('Save template','save')+btn('Save and use','use','class="primary"')+'</div>':
+ '<h2>'+esc(config[index][1])+' sample</h2><p>Here’s how the selected layout looks with sample data. The working app is simulated.</p>'+btn('Return to Designer','design','class="primary"'))+
+ (notice?'<small role="status">'+esc(notice)+'</small>':'')+'</article>';
+ preview()
+}
+function preview(){
+ const s=state(),rows=editing?s.rows:s.temporary||s.library.get(s.active);
+ const entries=rows.filter(r=>r.visible&&(r.when==='Always'||sample)&&
+   (sample||!['Crafting fee','Total charged','Rewards','Daily income'].includes(fields()[r.key][0])));
+ const text=entries.map(r=>{
+   const [,v,t]=fields()[r.key],label=esc(r.label),value=esc(v);
+   if(sheet())return '<div class="cell"><strong>'+label+'</strong><span>'+value.replace(/ gp$/,'')+'</span></div>';
+   let group;
+   if(t==='Group'&&r.show&&r.label===fields()[r.key][0]){
+    const mark=view===0?['<strong>','</strong>']:view===1?['**','**']:['',''];
+    group=[mark[0]+'Item Level:'+mark[1]+' 4',mark[0]+'DC:'+mark[1]+' 19'].join(' | ')
+   }
+   const prefix=r.show&&label?(view===0?'<strong>'+label+':</strong> ':view===1?'**'+label+':** ':label+': '):'';
+   let result=group||prefix+value;
+   if(view===0){
+     if(r.bold)result='<b>'+result+'</b>';
+     if(r.italic)result='<i>'+result+'</i>';
+     return t==='Heading'?'<h2>'+result+'</h2>':'<div>'+result+'</div>'
+   }
+   if(view===1){if(r.bold)result='**'+result+'**';if(r.italic)result='_'+result+'_';if(t==='Heading')result='## '+result}
+   return result
+ }).join(view&&!sheet()?'\n':'');
+ right.innerHTML='<article><div class="bar"><h2>'+(sheet()?'Sample sheet row':index===2?'Sample message':'Sample summary')+'</h2>'+btn('↑ Editor','back','class="phone"')+'</div>'+
+ (sheet()?'':'<div class="tabs views">'+['Preview','Markdown','Plain text'].map((v,i)=>btn(v,'view'+i,pressed(i===view))).join('')+'</div>')+
+ '<div class="sample">'+(text||'No visible fields')+'</div>'+
+ '<div class="bar"><label><input type="checkbox" id="sample" '+(sample?'checked':'')+'> Include optional values</label>'+btn('Reset sample','sample')+'</div></article><footer>Interactive preview · Changes last until reload</footer>'
+}
+function modal(title,body){
+ dlg.innerHTML='<h2>'+title+'</h2>'+body;
+ dlg.showModal()
+}
+function edit(i){
+ const s=state(),r=s.rows[i]||{key:0,label:fields()[0][0],bold:false,italic:false,show:true,when:'Always',visible:true};
+ modal(s.rows[i]?'Edit field':'Add field',
+ '<label style="display:block">Field<select id="field">'+options(fields().map(f=>f[0]),r.key)+'</select></label><small class="help" id="explain"></small>'+
+ '<label style="display:block">'+(sheet()?'Column header':'Label')+'<input id="label" maxlength="60" value="'+esc(r.label)+'"></label>'+
+ '<div class="opts" '+(sheet()?'style="display:none"':'')+'>'+[['bold','Bold'],['italic','Italic'],['show','Show label']].map(([k,n])=>'<label><input type="checkbox" id="'+k+'" '+(r[k]?'checked':'')+'>'+n+'</label>').join('')+'</div>'+
+ '<label style="display:block">Show when<select id="when">'+options(['Always','Optional values included'],r.when==='Always'?0:1)+'</select></label>'+
+ '<div class="bar" style="margin-top:20px">'+(s.rows[i]?btn('Remove','remove','style="color:#ffb4ab"'):'')+'<span class="grow"></span>'+btn('Cancel','cancel')+btn('Save','apply','class="primary"')+'</div>');
+ const select=$('#field');
+ function help(){
+   const [name,v,type,hint]=fields()[+select.value];
+   $('#explain').textContent=(hint||name+' · '+type)+ ' — Example: '+v
+ }
+ help();select.onchange=()=>{$('#label').value=fields()[+select.value][0];help()};
+ dlg.querySelector('[data-do=apply]').onclick=()=>{
+   const row={...r,key:+select.value,label:$('#label').value,bold:$('#bold').checked,italic:$('#italic').checked,show:$('#show').checked,when:$('#when').selectedOptions[0].textContent};
+   dlg.close();change(s=>s.rows[i]=row);d.querySelector('[data-do=edit'+i+']')?.focus()
+ };
+ if(s.rows[i])dlg.querySelector('[data-do=remove]').onclick=()=>{dlg.close();change(s=>s.rows.splice(i,1))}
+}
+function named(rows,action){
+ const s=state();
+ modal('Name this template','<label style="display:block">Template name<input maxlength="50" id="newname" value="'+esc(s.name+' copy')+'"></label><p id="error"></p><div class="actions">'+btn('Cancel','cancel')+btn('Save template','create','class="primary"')+'</div>');
+ $('#newname').select();
+ dlg.querySelector('[data-do=create]').onclick=()=>{
+   const n=$('#newname').value.trim();
+   if(!n||s.library.has(n)){$('#error').textContent='Choose a new name.';return}
+   dlg.close();s.library.set(n,copy(rows));s.rows=copy(rows);s.name=n;s.history=[];
+   if(action==='use'){s.active=n;s.temporary=null;editing=false}
+   notice='Saved in preview.';render()
+ }
+}
+d.addEventListener('change',e=>{
+ const el=e.target,s=state();
+ if(el.id==='choose'){
+   if(!dirty()||confirm('Discard draft changes?')){
+     s.name=[...s.library.keys()][+el.value];s.rows=copy(s.library.get(s.name));s.history=[];
+     if(!editing){s.active=s.name;s.temporary=null}
+   }
+   notice='';render()
+ }
+ if(el.hasAttribute('data-check'))change(s=>s.rows[+el.dataset.check].visible=el.checked);
+ if(el.id==='sample'){sample=el.checked;preview()}
+});
+d.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.do;if(!a)return;
+ const s=state(),i=Number(a.match(/[0-9]+$/)?.[0]);notice='';
+ if(a==='help'){$('#help').hidden=!$('#help').hidden;e.target.textContent=$('#help').hidden?'Show Instructions':'Hide Instructions';e.target.setAttribute('aria-expanded',!$('#help').hidden);return}
+ if(a==='cancel'){dlg.close();return}
+ if(a==='about'){modal('Designer preview','<p>Switch apps above. All templates use fictional sample data and stay in memory. Reload to start over.</p>'+btn('Close','cancel'));return}
+ if(a==='files'){
+   modal('Layout files','<p>Only layouts from this preview are supported.</p><div class="bar">'+btn('Export layout','export')+btn('Import layout','import')+btn('Cancel','cancel')+'</div><input type="file" id="file" accept=".json" hidden><small id="error"></small>');
+   const file=$('#file'),target=index+':'+tab;
+   file.onchange=async()=>{
+     try{
+       const f=file.files[0];if(!f||f.size>100000)throw Error();
+       const data=JSON.parse(await f.text());
+       if(data.preview!==target||!Array.isArray(data.rows)||data.rows.length>80)throw Error();
+       const rows=data.rows.map(r=>{
+         if(!Number.isInteger(r.key)||!fields()[r.key]||typeof r.label!=='string'||r.label.length>60||
+           !['bold','italic','show','visible'].every(k=>typeof r[k]==='boolean')||!['Always','Optional values included'].includes(r.when))throw Error();
+         const {key,label,bold,italic,show,visible,when}=r;return {key,label,bold,italic,show,visible,when}
+       });
+       if(dirty()&&!confirm('Replace this draft?'))return;
+       dlg.close();editing=true;change(s=>s.rows=rows)
+     }catch{$('#error').textContent='Choose a valid preview file for this app and tab.'}
+   };return
+ }
+ if(a==='export'){
+   const link=d.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({preview:index+':'+tab,rows:s.rows})],{type:'application/json'}));
+   link.download='designer-preview.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);dlg.close();return
+ }
+ if(a==='import'){$('#file').click();return}
+ if(a==='jump'||a==='back'){(a==='jump'?right:$('header')).scrollIntoView();return}
+ if(a.startsWith('view')){view=i;preview();return}
+ if(a==='sample'){sample=true;preview();return}
+ if(a.startsWith('edit')||a==='add'){edit(a==='add'?s.rows.length:i);return}
+ if(a==='duplicate'){named(s.rows,a);return}
+ if(a.startsWith('dup')){change(s=>s.rows.splice(i+1,0,copy(s.rows[i])));return}
+ if(a.startsWith('up')||a.startsWith('down')){
+   const j=i+(a.startsWith('up')?-1:1);
+   reorder(i,j);left.querySelectorAll('.row .name')[j].scrollIntoView({block:'nearest'});return
+ }
+ if(a==='reset'){change(s=>s.rows=copy(s.original));return}
+ if(a==='undo'&&s.history.length)s.rows=s.history.pop();
+ if(a==='delete'){
+   if(!confirm('Delete this preview template?'))return;
+   s.library.delete(s.name);if(s.active===s.name)s.active=config[index][2];
+   s.name=s.active;s.rows=copy(s.library.get(s.name));s.history=[]
+ }
+ if(a==='save'||a==='use'){
+   if(dirty()&&s.name===config[index][2]){named(s.rows,a);return}
+   if(dirty()&&!confirm('Overwrite this preview template?'))return;
+   s.library.set(s.name,copy(s.rows));notice='Saved in preview.';
+   if(a==='use'){s.active=s.name;s.temporary=null;editing=false}
+ }
+ if(a==='once'){s.temporary=copy(s.rows);editing=false;notice='Temporary layout. Saved templates are unchanged.'}
+ if(a==='work')editing=false;
+ if(a==='design')editing=true;
+ if(a.startsWith('tab'))tab=i;
+ if(['work','design','use','once'].includes(a))d.defaultView.scrollTo(0,0);
+ if(!['create','apply','remove'].includes(a))render()
+});
+app.onchange=()=>{
+ if(dlg.open)dlg.close();
+ index=app.selectedIndex;tab=index===2?1:0;editing=true;view=0;sample=true;notice='';
+ left.scrollTop=right.scrollTop=0;d.defaultView.scrollTo(0,0);render()
+};
+render();
+</script>
+</html>

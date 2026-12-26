@@ -31,7 +31,7 @@ This is a planning checklist, not a promise to implement every item. Status was 
 - [x] **Empty cells:** Add blank columns, move them into place, and remove them. Copied rows and headers preserve empty cells; the editor labels them for clarity.
 - [x] **Money columns:** Cost (after reduction), Crafting fee, and Total charged are value-only optional columns, hidden by default. Cost matches the summary Cost line, including failure expenses; fee and total charged stay blank when the fee option is off.
 - [x] **Negative numeric values:** Each numeric sheet column can optionally copy as a negative number. Blank values stay blank and zero stays zero; the setting travels with saved layouts.
-- [ ] **Deferred — combined output cell:** A future column could join selected output values with `, ` in one spreadsheet cell. Revisit only if a specific sheet needs this often; it would add mobile editing and layout-backup complexity.
+- [x] **Combined output cells** — Designer joins selected fields in a cell using a configurable separator and omits missing values.
 - [x] **Multiple sheet formats:** Each character can hold up to ten named templates. Switch between them in Sheet row, create a new one from the current layout, save edits, or delete a template. Existing single-layout saves load as Default; character backups include all templates. Standalone layout files still hold one layout.
 
 ## Suggested order

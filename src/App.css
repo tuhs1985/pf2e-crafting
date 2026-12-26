@@ -344,8 +344,8 @@ form.form-card, .batch-card {
   padding-top: 1rem;
   width: 100%;
   text-align: center;
-  padding-left: 1rem;   /* or more/less as needed */
-  padding-right: 1rem;
+  padding-inline: 1.5rem;
+  font-size: clamp(1.2rem, 6.3vw, 2rem);
 }
 
 .return-btn {

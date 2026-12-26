@@ -1,175 +1,159 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useInteractionNotice } from "./useNotice";
 import { findSavedProfile, writeProfiles, downloadJson } from "../utils/profileStorage";
-import {
-  defaultSheetLayout, parseSheetLayout, serializeSheetLayout, validateSheetLayout, type SheetLayout,
-} from "../utils/sheetLayout";
-import {
-  profileKey, validateSheetTemplates,
-  type CharacterProfile, type SheetTemplate,
-} from "../utils/characterProfiles";
+import { profileKey, validateTemplates, type CharacterProfile } from "../utils/characterProfiles";
+import { defaultSheetLayout, parseSheetLayout, serializeSheetLayout, validateSheetLayout } from "../utils/sheetLayout";
+import { defaultSummary, parseSummary, serializeSummary, validateSummary } from "../utils/summaryLayout";
 
-function templateSelection(profile?: CharacterProfile) {
-  const sheetTemplates = profile?.sheetTemplates ?? [
-    { name: "Default", layout: profile?.sheetLayout ?? defaultSheetLayout() },
-  ];
-  const activeSheetTemplate = profile?.activeSheetTemplate ?? "Default";
-  const sheetLayout = sheetTemplates.find(template => template.name === activeSheetTemplate)!.layout;
-  return { sheetTemplates, activeSheetTemplate, sheetLayout };
+type Collection<T> = { active:string; templates:{name:string;layout:T}[] };
+type Format<T> = {
+  title:string; defaults:()=>T; validate:(value:unknown)=>T;
+  parse:(text:string)=>T; serialize:(layout:T)=>string;
+  read:(p?:CharacterProfile)=>Collection<T>;
+  settings:(collection:Collection<T>)=>Partial<CharacterProfile>;
+};
+function selected<T>(c:Collection<T>, name=c.active) {
+  return c.templates.find(t=>t.name===name)!.layout;
 }
+const sheetFormat: Format<ReturnType<typeof defaultSheetLayout>> = {
+  title:"Sheet", defaults:defaultSheetLayout, validate:validateSheetLayout,
+  parse:parseSheetLayout, serialize:serializeSheetLayout,
+  read:p=>({active:p?.activeSheetTemplate ?? "Default",
+    templates:p?.sheetTemplates ?? [{name:"Default",layout:p?.sheetLayout ?? defaultSheetLayout()}]}),
+  settings:c=>({sheetTemplates:c.templates, activeSheetTemplate:c.active, sheetLayout:selected(c)}),
+};
+const summaryFormat: Format<ReturnType<typeof defaultSummary>> = {
+  title:"Summary", defaults:defaultSummary, validate:validateSummary,
+  parse:parseSummary, serialize:serializeSummary,
+  read:p=>({active:p?.activeSummaryTemplate ?? "Default",
+    templates:p?.summaryTemplates ?? [{name:"Default",layout:defaultSummary()}]}),
+  settings:c=>({summaryTemplates:c.templates, activeSummaryTemplate:c.active}),
+};
 
-function restoreTemplates(character?: string) {
-  if (character !== undefined) {
-    try {
-      const { profiles, index } = findSavedProfile(character);
-      if (index >= 0) return templateSelection(profiles[index]);
-    } catch { /* A batch remains usable with the default layout. */ }
+function useCollection<T>(format:Format<T>, character:string, initial?:CharacterProfile) {
+  const [collection,setCollection] = useState(()=>format.read(initial));
+  const [temporary,setTemporary] = useState<T|null>(null);
+  const [owner,setOwner] = useState(initial?.name);
+  const [editing,setEditing] = useState(collection.active);
+  const [draft,setDraft] = useState(()=>selected(collection));
+  const [history,setHistory] = useState<T[]>([]);
+  const [newName,setNewName] = useState<string|null>(null);
+  const [notice,tell] = useInteractionNotice();
+  const dirty = newName !== null || JSON.stringify(draft)!==JSON.stringify(selected(collection,editing));
+  const confirmDiscard = () => !dirty || window.confirm("Discard unsaved "+format.title+" changes?");
+  function open(c:Collection<T>,name=c.active) {
+    setCollection(c); setEditing(name); setDraft(selected(c,name));
+    setNewName(null); setHistory([]); tell("");
   }
-  return templateSelection();
-}
-
-export function useSheetTemplates(character: string, restoredCharacter?: string) {
-  const [initial] = useState(() => restoreTemplates(restoredCharacter));
-  const [sheetLayout, setSheetLayout] = useState(initial.sheetLayout);
-  const [sheetTemplates, setSheetTemplates] = useState<SheetTemplate[]>(initial.sheetTemplates);
-  const [activeSheetTemplate, setActiveSheetTemplate] = useState(initial.activeSheetTemplate);
-  const [creatingSheetTemplate, setCreatingSheetTemplate] = useState(false);
-  const [newSheetTemplateName, setNewSheetTemplateName] = useState("");
-  const [editingSheetLayout, setEditingSheetLayout] = useState(false);
-  const [layoutNotice, setLayoutNotice] = useInteractionNotice();
-  const layoutInput = useRef<HTMLInputElement>(null);
-
-  function loadProfile(profile: CharacterProfile) {
-    const selected = templateSelection(profile);
-    setSheetTemplates(selected.sheetTemplates);
-    setActiveSheetTemplate(selected.activeSheetTemplate);
-    setSheetLayout(selected.sheetLayout);
-    setLayoutNotice("");
+  function load(profile:CharacterProfile) {
+    setTemporary(null);
+    setOwner(profile.name);
+    open(format.read(profile));
   }
-
-  function savedProfile(profile: CharacterProfile) {
-    if (profile.sheetTemplates) setSheetTemplates(profile.sheetTemplates);
-    setLayoutNotice("");
+  function change(value:T) {
+    setHistory(h=>[...h.slice(-49),draft]); setDraft(value); tell("");
   }
-
-  const updateSheetColumn = (id: SheetLayout[number]["id"], change: Partial<SheetLayout[number]>) => {
-    setLayoutNotice("");
-    setSheetLayout(current => current.map(column => column.id === id ? { ...column, ...change } : column));
-  };
-
-  const moveSheetColumn = (index: number, direction: -1 | 1) => {
-    const next = [...sheetLayout];
-    const swap = index + direction;
-    if (swap < 0 || swap >= next.length) return;
-    [next[index], next[swap]] = [next[swap], next[index]];
-    setLayoutNotice("");
-    setSheetLayout(next);
-  };
-
-  const addBlankColumn = () => {
-    const ids = sheetLayout.filter(column => typeof column.id === "string");
-    if (ids.length >= 20) { setLayoutNotice("A layout can have up to 20 blank columns."); return; }
-    const nextId = Math.max(0, ...ids.map(column => Number(String(column.id).slice(6)))) + 1;
-    setSheetLayout([...sheetLayout, { id: `blank-${nextId}`, label: "", enabled: true }]);
-    setLayoutNotice("");
-  };
-
-  const removeBlankColumn = (id: string) => {
-    setSheetLayout(sheetLayout.filter(column => column.id !== id));
-    setLayoutNotice("");
-  };
-
-  const selectSheetTemplate = (name: string) => {
-    const current = sheetTemplates.find(template => template.name === activeSheetTemplate);
-    const next = sheetTemplates.find(template => template.name === name);
-    if (!next) return;
-    if (current && JSON.stringify(sheetLayout) !== JSON.stringify(current.layout) &&
-      !window.confirm("Discard unsaved changes to this sheet template?")) return;
-    setLayoutNotice("");
-    try {
-      const { profiles, index } = findSavedProfile(character);
-      if (index >= 0 && profiles[index].sheetTemplates?.some(template => template.name === name)) {
-        profiles[index] = { ...profiles[index], activeSheetTemplate: name, sheetLayout: next.layout };
-        writeProfiles(profiles);
-      }
-    } catch (error) {
-      setLayoutNotice(error instanceof Error ? error.message : "Could not remember the selected template.");
-    }
-    setActiveSheetTemplate(name);
-    setSheetLayout(next.layout);
-  };
-
-  const deleteSheetTemplate = () => {
-    if (activeSheetTemplate === "Default" ||
-      !window.confirm(`Delete the ${activeSheetTemplate} sheet template?`)) return;
-    try {
-      const remaining = validateSheetTemplates(sheetTemplates.filter(template => template.name !== activeSheetTemplate));
-      const fallback = remaining.find(template => template.name === "Default")!;
-      const { profiles, index } = findSavedProfile(character);
-      if (index >= 0) {
-        profiles[index] = { ...profiles[index], sheetLayout: fallback.layout,
-          sheetTemplates: remaining, activeSheetTemplate: "Default" };
-        writeProfiles(profiles);
-      }
-      setSheetTemplates(remaining);
-      setActiveSheetTemplate("Default");
-      setSheetLayout(fallback.layout);
-      setLayoutNotice("Sheet template deleted.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not delete template."); }
-  };
-
-  const saveSheetLayout = () => {
-    try {
-      const { profiles, index } = findSavedProfile(character);
-      if (index < 0) throw new Error("Save this character first, then save the sheet layout.");
-      const layout = validateSheetLayout(sheetLayout);
-      const templateName = creatingSheetTemplate ? newSheetTemplateName.trim() : activeSheetTemplate;
-      if (creatingSheetTemplate && sheetTemplates.some(template => profileKey(template.name) === profileKey(templateName))) {
-        throw new Error("That template name is already in use.");
-      }
-      const templates = validateSheetTemplates(creatingSheetTemplate
-        ? [...sheetTemplates, { name: templateName, layout }]
-        : sheetTemplates.map(template => template.name === templateName ? { ...template, layout } : template));
-      profiles[index] = { ...profiles[index], sheetLayout: layout,
-        sheetTemplates: templates, activeSheetTemplate: templateName };
+  function undo() {
+    if (!history.length) return;
+    setDraft(history[history.length-1]); setHistory(history.slice(0,-1));
+  }
+  function fail(e:unknown) { tell(e instanceof Error ? e.message : "Could not update layout."); }
+  function persist(c:Collection<T>,name:string) {
+    const {profiles,index} = findSavedProfile(character);
+    if (index>=0) {
+      const stored = format.read(profiles[index]);
+      if (!owner || profileKey(owner)!==profileKey(character) ||
+        stored.active !== collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
+        throw new Error("Load this character again before updating its saved layouts.");
+      profiles[index]={...profiles[index],...format.settings(c)};
       writeProfiles(profiles);
-      setSheetTemplates(templates);
-      setActiveSheetTemplate(templateName);
-      setCreatingSheetTemplate(false);
-      setNewSheetTemplateName("");
-      setLayoutNotice(`${templateName} template saved for ${profiles[index].name}.`);
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not save layout."); }
-  };
-
-  const exportSheetLayout = () => {
+    } else if (owner && profileKey(owner)===profileKey(character)) {
+      throw new Error("Character save missing. Save the character again first.");
+    }
+    open(c,name);
+    tell(index<0 ? "Session only. Save your character to keep layouts." : "Saved for "+profiles[index].name+".");
+  }
+  function save(use:boolean) {
     try {
-      downloadJson("pf2e-sheet-layout.json", serializeSheetLayout(sheetLayout));
-      setLayoutNotice("Sheet layout download requested.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not export layout."); }
-  };
-
-  const importSheetLayout = async (file?: File) => {
-    if (!file) return;
+      const name = newName===null ? editing : newName.trim();
+      const layout = format.validate(draft);
+      const templates = validateTemplates(newName!==null ? [...collection.templates,{name,layout}] :
+        collection.templates.map(t=>t.name===name ? {name,layout} : t),format.validate);
+      if (newName===null && dirty && !window.confirm("Replace the saved "+name+" layout?")) return;
+      persist({templates,active:use ? name : collection.active},name);
+      if (use) setTemporary(null);
+      return true;
+    } catch(e) { fail(e); return false; }
+  }
+  function useOnce() {
     try {
-      if (file.size > 100_000) throw new Error("This layout file is too large.");
-      setSheetLayout(parseSheetLayout(await file.text()));
-      setEditingSheetLayout(true);
-      setLayoutNotice("Sheet layout imported. Save it to your character if you want to keep it.");
-    } catch (error) { setLayoutNotice(error instanceof Error ? error.message : "Could not import layout."); }
-    finally { if (layoutInput.current) layoutInput.current.value = ""; }
-  };
-
-  return {
-    sheetLayout, sheetTemplates, activeSheetTemplate, loadProfile, savedProfile,
-    creatingSheetTemplate, newSheetTemplateName, setNewSheetTemplateName,
-    editingSheetLayout, layoutNotice, layoutInput, selectSheetTemplate, deleteSheetTemplate,
-    saveSheetLayout, updateSheetColumn, moveSheetColumn, addBlankColumn, removeBlankColumn,
-    exportSheetLayout, importSheetLayout,
-    toggleEditor: () => setEditingSheetLayout(value => !value),
-    beginTemplate: () => { setCreatingSheetTemplate(true); setLayoutNotice(""); },
-    cancelTemplate: () => { setCreatingSheetTemplate(false); setNewSheetTemplateName(""); },
-    resetLayout: () => { setSheetLayout(defaultSheetLayout()); setLayoutNotice(""); },
-  };
+      setTemporary(format.validate(draft));
+      return true;
+    } catch(e) { fail(e); return false; }
+  }
+  function select(name:string,activate=false) {
+    if (!confirmDiscard()) return;
+    try {
+      if (activate) { persist({...collection,active:name},name); setTemporary(null); }
+      else open(collection,name);
+    } catch(e) { fail(e); }
+  }
+  function remove() {
+    if (editing==="Default" || !confirmDiscard() || !window.confirm("Delete "+editing+"?")) return;
+    const active = collection.active===editing ? "Default" : collection.active;
+    try { persist({active,templates:collection.templates.filter(t=>t.name!==editing)},active); }
+    catch(e) { fail(e); }
+  }
+  async function importFile(file:File) {
+    try {
+      if (file.size>100000) throw new Error("Layout too large.");
+      const next = format.parse(await file.text());
+      if (!confirmDiscard()) return;
+      change(next); tell(format.title+" layout imported. Save to keep it.");
+    } catch(e) { fail(e); }
+  }
+  function exportFile() {
+    try {
+      const json=format.serialize(draft);
+      if (new Blob([json]).size>100000) throw new Error("Layout exceeds the 100 KB import limit.");
+      downloadJson("pf2e-"+format.title.toLowerCase()+"-layout.json",json);
+    }
+    catch(e) { fail(e); }
+  }
+  return {title:format.title, collection, savedLayout:selected(collection), layout:temporary ?? selected(collection),
+    temporary, useOnce, editing, newName, setNewName, change,
+    undo, canUndo:!!history.length, dirty, draft, select, save, remove, notice, importFile, exportFile,
+    reset:()=>change(format.defaults()), close:()=>open(collection), load};
 }
 
+export function useSheetTemplates(character:string, restoredCharacter?:string) {
+  const [initial] = useState(()=>{
+    if (restoredCharacter) {
+      try {
+        const {profiles,index}=findSavedProfile(restoredCharacter);
+        return profiles[index];
+      } catch { /* Batch recovery is independent of character storage. */ }
+    }
+  });
+  const sheet=useCollection(sheetFormat,character,initial);
+  const summary=useCollection(summaryFormat,character,initial);
+  const [tab,setTab]=useState<"summary"|"sheet"|null>(null);
+  const loadProfile=(profile:CharacterProfile)=>{ sheet.load(profile); summary.load(profile); };
+  function close() {
+    if ((sheet.dirty || summary.dirty) && !window.confirm("Discard unsaved Designer changes?")) return;
+    sheet.close(); summary.close(); setTab(null);
+  }
+  function apply(once:boolean) {
+    const current=tab==="sheet" ? sheet : summary;
+    const other=tab==="sheet" ? summary : sheet;
+    if (other.dirty && !window.confirm("Discard unsaved "+other.title+" changes and return to Crafting?")) return;
+    if (!(once ? current.useOnce() : current.save(true))) return;
+    other.close();
+    if (once) current.close();
+    setTab(null);
+  }
+  const summarySettings = JSON.stringify(summary.collection.templates)===JSON.stringify(summaryFormat.read().templates)
+    ? {} : summaryFormat.settings(summary.collection);
+  return {sheet,summary,tab,setTab,close,apply,loadProfile,summarySettings};
+}
 export type SheetTemplates = ReturnType<typeof useSheetTemplates>;
