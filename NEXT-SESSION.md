@@ -1,6 +1,6 @@
-# Expanded Designer fields - December 30, 2026
+# Expanded Designer fields shipped and archived - December 30, 2026
 
-Robert approved the expanded Designer for website version 2.3.0. See [OpenSpec](openspec/changes/expand-designer-fields/tasks.md) and [verification](docs/verification/2026-12-30-designer-fields.md). Archive pending separate approval.
+Crafting 2.3.0 shipped through [PR #3](https://github.com/tuhs1985/pf2e-crafting/pull/3) at `2fd76de`. All three [tasks](openspec/changes/archive/2026-12-30-expand-designer-fields/tasks.md) are complete. See the [permanent requirements](openspec/specs/output-designer/spec.md) and [verification](docs/verification/2026-12-30-designer-fields.md). No active changes remain. Keep the entry under Unreleased until the next download milestone.
 
 Both Designer dropdowns now group 61 fields by topic. Shared standard revision 2 matches all three repositories.
 
