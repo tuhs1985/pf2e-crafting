@@ -1,4 +1,4 @@
-import { isField, validText, type Field } from "./sheetLayout";
+import { isField, moneyFields, validText, type Field } from "./sheetLayout";
 import type { SubmittedOrder } from "./outputFields";
 
 export const visibility = ["Always","Crafting","Upgrade","Transfer","Success","Critical Success","Failure","Critical Failure"] as const;
@@ -60,7 +60,7 @@ const inert = (s: string) => s.replace(/@/g,"@\u200b");
 const literal = (s: string) => inert(s).replace(/[\\*_~|`<>[\]#]/g, "\\$&");
 
 export function renderSummary(order: SubmittedOrder, layout: SummaryLayout, plain = false) {
-  const {fields,clientId,result} = order;
+  const {fields,result} = order;
   const text = plain ? (s:string)=>s : literal;
   const output: string[] = [];
   for (const line of layout) {
@@ -73,11 +73,13 @@ export function renderSummary(order: SubmittedOrder, layout: SummaryLayout, plai
       content = line.parts.map(({field,label}) => {
         let value = field === "fee" ? order.feeText : fields[field];
         if (!value) return "";
-        if (field === "fullActivity" && /^\d{17,20}$/.test(clientId) && value.endsWith("<@"+clientId+">")) {
-          value = inert(value.slice(0,-clientId.length-3)) + "<@" + clientId + ">";
+        const mention = fields.clientMention;
+        if ((field === "fullActivity" || field === "clientMention") && mention && value.endsWith(mention)) {
+          value = inert(value.slice(0,-mention.length)) + mention;
         } else if (field !== "result") value = inert(value);
         if (plain && field === "result") value = value.replace(/^\[(.*)\]\(.*\)$/,"$1");
-        if (["cost","fee","total","minimum"].includes(field)) value += " gp";
+        if (moneyFields.includes(field)) value += " gp";
+        if ((field==="dcAdjustment" || field==="rarityAdjustment") && Number(value)>0) value = "+"+value;
         return (label ? (plain ? label + ": " : "**"+text(label)+":** ") : "") + value;
       }).filter(Boolean).join(plain ? line.separator : inert(line.separator));
     }

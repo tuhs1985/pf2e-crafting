@@ -3,6 +3,15 @@ const { before, after, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 const { version } = require('../package.json');
+const { fieldLabels } = require('../src/utils/sheetLayout.ts');
+
+async function checkFieldGroups(dialog) {
+  const picker=dialog.getByLabel('Field 1',{exact:true});
+  assert.deepEqual(await picker.locator('optgroup').evaluateAll(groups=>groups.map(g=>g.label)),
+    ['Character','Client','Activity','Item','Downtime','Roll','Financial']);
+  const options=await picker.locator('optgroup option').evaluateAll(opts=>opts.map(o=>o.value));
+  assert.deepEqual(options.sort(),Object.keys(fieldLabels).sort());
+}
 
 let browser, server;
 const standalone = process.argv.includes('--standalone')
@@ -482,6 +491,7 @@ test('combined sheet cells and custom Discord lines work on batches without losi
   await click('Sheet');
   await click('Edit Activity');
   const first=page.getByRole('dialog');
+  await checkFieldGroups(first);
   await click('+ Field');
   await first.getByLabel('Field 2').selectOption('item');
   await click('+ Field');
@@ -532,7 +542,9 @@ test('dialog cancel restores focus, save updates a draft, Use once bypasses stor
   const count = await lines.count();
   await add.click();
   assert.equal(await modal.getByLabel('Field 1').inputValue(),'item');
+  await checkFieldGroups(modal);
   await click('+ Field');
+  assert.ok(await modal.getByLabel('Field 2').locator('option[value=item]').isDisabled());
   await modal.getByLabel('Field 2').selectOption('client');
   await click('Cancel');
   assert.equal(await lines.count(),count);

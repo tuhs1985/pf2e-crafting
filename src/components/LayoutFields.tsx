@@ -1,14 +1,49 @@
 import { useRef } from "react";
-import { fieldLabels, type Field } from "../utils/sheetLayout";
+import { fieldLabels, moneyFields, type Field } from "../utils/sheetLayout";
 import type { Part } from "../utils/summaryLayout";
 import { SortRow } from "./DesignerControls";
 
+const groups = {
+  Character: ["character","characterLevel","proficiency"],
+  Client: ["client","clientName","clientDiscordId","clientMention"],
+  Activity: ["activity","fullActivity","activityOnly","description","quantity","upgrade","destination"],
+  Item: ["item","level","category","rarity","bulk","material","grade","minimum","packSize","ammoTotal","formulaOwned","formulaOption"],
+  Downtime: ["start","date","days","setup","extra","extraSpent","totalDays","daysToMinimum","minimumCost"],
+  Roll: ["dc","baseDC","dcMod","dcAdjustment","rarityAdjustment","assured","roll","natural","status","result","unlinkedResult","link"],
+  Financial: ["cost","details","baseCost","modifiedCost","orderCost","reduction","formulaCost","runestoneCost","fee","total","loss","materialsLost","materialsRecoverable","stone"],
+} satisfies Record<string, Field[]>;
+
 const help: Record<Field,[string,string]> = {
+  baseCost:["Per item or pack before Cost Mod. Uses the upgrade difference or 10% transfer price.","100"],
+  modifiedCost:["Per item or pack after Cost Mod.","90"],
+  orderCost:["Modified cost × quantity, before reductions and purchases.","360"],
+  reduction:["Downtime savings for the order. Zero on failure.","24"],
+  formulaCost:["Formula purchase for this order. Blank unless purchased.","5"],
+  runestoneCost:["Total spent on new runestones. Blank for other orders.","3"],
+  materialsLost:["Value lost on failure. Blank on success.","5"],
+  materialsRecoverable:["Value recovered on failure. Blank on success.","45"],
+  minimumCost:["Lowest successful cost including purchases. Blank without an estimate.","50"],
+  daysToMinimum:["Total extra days needed after setup. Blank without an estimate.","18"],
+  totalDays:["Days spent including setup. Failure uses setup only.","5"],
+  extraSpent:["Days worked after setup. Zero on failure.","3"],
+  grade:["Precious material grade. Blank without a material.","Standard"],
+  bulk:["Bulk as entered. Blank if omitted.","L"],
+  natural:["Natural 1 or 20. Blank otherwise or with Assurance.","20"],
+  unlinkedResult:["Outcome and roll without a Discord link.","Success (25)"],
+  dcAdjustment:["Custom adjustment only. Zero if omitted.","2"],
+  baseDC:["Level-based DC before adjustments or a manual override.","19"],
+  rarityAdjustment:["DC increase from rarity alone.","5"],
+  activityOnly:["Full activity without the client or mention.","Crafting 1 x Longsword (Silver, Low)"],
+  destination:["Rune transfer destination. Blank unless transferring.","Weapon"],
+  packSize:["Pieces per pack. Blank for non-ammunition.","10"],
+  ammoTotal:["Pieces across all packs. Blank for non-ammunition.","40"],
+  formulaOwned:["Whether the crafter already owns the formula.","Yes"],
+  formulaOption:["Purchase or Work extra day. Blank when already owned.","Purchase"],
   character:["Name entered for the crafter. Blank without a name.","Kosta"],
   characterLevel:["Crafter’s level.","15"],
   proficiency:["Crafter’s proficiency rank.","legendary"],
   activity:["Kind of work performed.","Crafting"],
-  fullActivity:["Work, quantity and item, plus the client when supplied.","Crafting 1 x Striking for Morgan"],
+  fullActivity:["Adds a Discord mention if supplied, otherwise the name. Omits missing clients.","Crafting 1 x Striking for Morgan"],
   description:["Quantity and item with upgrade or transfer details.","1 x Striking"],
   item:["Item without quantity. Blank without a name.","Striking"],
   quantity:["Number of items or ammunition packs ordered.","2"],
@@ -24,7 +59,10 @@ const help: Record<Field,[string,string]> = {
   dcMod:["Rarity and custom adjustment. Blank for common items without adjustments.","rare"],
   assured:["Whether Assurance was used.","FALSE"],
   roll:["Total check result.","25"],
-  client:["Client name or Discord ID. Blank when omitted. The original Client column uses None.","Morgan"],
+  client:["Name first, then Discord ID. If both are missing, the default sheet column shows None.","Morgan"],
+  clientName:["Name only. Blank without a name.","Morgan"],
+  clientDiscordId:["ID only. Blank without an ID.","123456789012345678"],
+  clientMention:["Pings the client in Discord. Blank without a 17–20 digit ID.","<@123456789012345678>"],
   link:["Discord message URL. Blank without a roll link.","https://discord.com/channels/123/456/789"],
   cost:["Amount spent after reductions, excluding the crafting fee.","32.5"],
   fee:["Fee charged for the work. Blank when the crafting fee is off.","5"],
@@ -38,7 +76,6 @@ const help: Record<Field,[string,string]> = {
   loss:["Lost and recoverable materials. Blank on success.","0 gp lost, 5 gp recoverable"],
   stone:["Runestone purchase on failure. Blank otherwise.","3 gp purchased"],
 };
-const money: Field[]=["cost","fee","total","minimum"];
 
 export default function LayoutFields({parts,change,separator,join,labels=false}:{
   parts: Part[]; change:(parts:Part[])=>void; separator:string; join:(value:string)=>void; labels?:boolean
@@ -59,10 +96,12 @@ export default function LayoutFields({parts,change,separator,join,labels=false}:
                 node.focus();
               }
             }}>
-            {keys.map(key=><option key={key} value={key} disabled={key!==field && !available.includes(key)}>{fieldLabels[key]}</option>)}
+            {Object.entries(groups).map(([group,fields])=><optgroup key={group} label={group}>
+              {fields.map(key=><option key={key} value={key} disabled={key!==field && !available.includes(key)}>{fieldLabels[key]}</option>)}
+            </optgroup>)}
           </select>
         </label>
-        <small>{help[field][0]} Example: {help[field][1]}{labels && money.includes(field)?" gp":""}</small>
+        <small>{help[field][0]} Example: {help[field][1]}{labels && moneyFields.includes(field)?" gp":""}</small>
         {labels && <label>Label
           <input aria-label={"Label for "+fieldLabels[field]} value={label} maxLength={60}
             placeholder="Leave empty to hide" onChange={e=>patch(i,{label:e.target.value})}/>

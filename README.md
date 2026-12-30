@@ -86,6 +86,14 @@ An optional Discord message link makes the summary's Result text clickable when 
 
 ## Output Designer
 
+Summary and Sheet offer 61 fields grouped by topic. **Base cost** is for one item or pack before Cost Mod. Upgrades use the price difference and transfers use 10% of the rune price. **Modified cost** applies Cost Mod per unit. **Order cost** multiplies that by quantity before downtime savings and separate formula or runestone purchases. **Cost** is the amount actually spent, including on failed attempts.
+
+**Additional days** shows the requested days. **Additional days spent** is zero on failure, when **Total days** counts only setup. **Days to minimum** counts from the end of setup. Minimum estimates are blank for failures. **Base DC** and **Rarity adjustment** describe the standard calculation even if you override the final DC.
+
+**Client name**, **Client Discord ID** and **Client Discord mention** can be used separately in either output. Each stays blank when its input is missing. Mentions require a 17–20 digit ID. Try the **Client with Discord ID** sample. Format spreadsheet ID columns as text before pasting to preserve every digit.
+
+**Client** prefers the name and falls back to the ID. **Activity with client** prefers the Discord mention and falls back to the name. **Discord roll link** is the roll message URL.
+
 Open **Designer** below Show Instructions, even before generating. Choose a sample and outcome to preview changes. Samples never replace your order or copy themselves. On phones use **Preview ↓** and **↑ Editor**. From 830 CSS pixels the editor and preview scroll independently.
 
 - **Summary** arranges Discord lines. Click **+ Add field** to open the dialog. Choose a field or change **Line type** to Heading, Text, Divider or Blank. Use **+ Field** to combine values on one line. Filter by activity or outcome. **Preview** approximates formatting, **Markdown** shows the copy text and **Plain text** omits the added styling.

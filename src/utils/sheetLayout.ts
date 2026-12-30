@@ -10,6 +10,15 @@ export const legacyKeys = ["activity", "date", "character", "description", "stat
 export const fieldLabels = {
   activity: "Activity type", date: "End date", character: "Character", description: "Description", status: "Status",
   level: "Item Level", dcMod: "DC Mod", dc: "DC", assured: "Assured?", roll: "Roll", client: "Client",
+  clientName: "Client name", clientDiscordId: "Client Discord ID", clientMention: "Client Discord mention",
+  baseCost:"Base cost", modifiedCost:"Modified cost", orderCost:"Order cost", reduction:"Cost reduction",
+  formulaCost:"Formula cost", runestoneCost:"Runestone cost", minimumCost:"Minimum cost",
+  materialsLost:"Materials lost", materialsRecoverable:"Materials recoverable",
+  totalDays:"Total days", extraSpent:"Additional days spent", daysToMinimum:"Days to minimum",
+  grade:"Material grade", bulk:"Bulk", natural:"Natural roll", unlinkedResult:"Result without link",
+  dcAdjustment:"DC adjustment", baseDC:"Base DC", rarityAdjustment:"Rarity adjustment",
+  activityOnly:"Activity without client", destination:"Transfer destination",
+  packSize:"Pack size", ammoTotal:"Total ammunition", formulaOwned:"Formula owned", formulaOption:"Formula option",
   link: "Discord roll link", cost: "Cost", fee: "Crafting fee", total: "Total charged",
   item: "Item name", quantity: "Quantity", start: "Start date", days: "Days", minimum: "Material amount",
   characterLevel: "Character level", proficiency: "Proficiency", rarity: "Rarity", category: "Category",
@@ -26,7 +35,10 @@ const NUMERIC_COLUMN_IDS = new Set([5, 7, 9, 12, 13, 14]);
 export const isNumericSheetColumn = (id: SheetColumn["id"]): boolean =>
   typeof id === "number" && NUMERIC_COLUMN_IDS.has(id);
 
-export const numericFields = new Set<Field>(["level","dc","roll","cost","fee","total","quantity","minimum","characterLevel","setup","extra"]);
+export const moneyFields: readonly Field[] = ["cost","fee","total","minimum","baseCost","modifiedCost","orderCost",
+  "reduction","formulaCost","runestoneCost","minimumCost","materialsLost","materialsRecoverable"];
+export const numericFields = new Set<Field>([...moneyFields,"level","dc","roll","quantity","characterLevel","setup","extra",
+  "totalDays","extraSpent","daysToMinimum","natural","dcAdjustment","baseDC","rarityAdjustment","packSize","ammoTotal"]);
 export function columnFields(column: SheetColumn): Field[] {
   return column.fields ?? (typeof column.id === "number" ? [legacyKeys[column.id]] : []);
 }

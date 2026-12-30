@@ -205,6 +205,63 @@ test('summary rendering joins present fields, preserves zero, and protects menti
   const o=batch.captureOrder({...input,itemName:'@everyone',clientName:'',craftingDC:0});
   assert.equal(d.renderSummary(o,[line]).trim(),'@\u200beveryone, 0');
 });
+test('Designer separates client name, ID and intentional mention without changing Client',()=>{
+  const summary=load('summaryLayout'), sheet=load('outputFields');
+  const fields=['clientName','clientDiscordId','clientMention'];
+  const line=summary.newLine(1,'Fields',...fields.map(field=>({field,label:''})));
+  const columns=layout.defaultSheetLayout();
+  fields.forEach((field,i)=>columns[i].fields=[field]);
+  const id='695405739405082675';
+  for (const [name,discord] of [['Morgan',id],['Morgan',''],['',id],['',''],['','123']]) {
+    const order=batch.captureOrder({...input,clientName:' '+name+' ',clientDiscordId:discord});
+    const expected=[name,discord,discord===id?'<@'+id+'>':''];
+    assert.equal(summary.renderSummary(order,[line]).trim(),expected.filter(Boolean).join(' | '));
+    const row=sheet.renderSheet(order,columns).split('\t');
+    assert.equal(row.slice(0,3).join('|'),expected.join('|'));
+    assert.equal(row[10],name || discord || 'None');
+  }
+  const spoof=batch.captureOrder({...input,clientName:'<@'+id+'>',clientDiscordId:''});
+  assert.ok(!summary.renderSummary(spoof,[line]).includes('<@'+id+'>'));
+});
+test('Designer separates unit price, modifiers, purchases and actual losses',()=>{
+  const transfer={...input,runeTransfer:'runestone',quantity:2,costModifier:'-20%',hasFormula:false,formulaOption:'buy'};
+  const f=batch.captureOrder(transfer,'Critical Failure').fields;
+  assert.deepEqual([f.baseCost,f.modifiedCost,f.orderCost,f.reduction,f.runestoneCost],['6.5','5.2','10.4','0','6']);
+  assert.equal(Number(f.formulaCost),load('crafting').getFormulaCost(4));
+  assert.deepEqual([f.materialsLost,f.materialsRecoverable,f.totalDays,f.extraSpent,f.daysToMinimum,f.minimumCost],
+    ['0.52','4.68','1','0','','']);
+  assert.deepEqual([f.formulaOwned,f.formulaOption,f.destination],['No','Purchase','Runestone']);
+  const g=batch.captureOrder({...transfer,additionalDays:100},'Success').fields;
+  assert.equal(g.reduction,'5.2');
+  assert.equal(g.minimumCost,g.cost);
+  assert.ok(Number(g.daysToMinimum)>0);
+  assert.equal(g.materialsLost,'');
+  const h=batch.captureOrder({...input,upgradeFrom:'Lesser',itemCost:50,costModifier:'-5'},'Failure').fields;
+  assert.deepEqual([h.baseCost,h.modifiedCost,h.materialsLost,h.formulaCost,h.runestoneCost],['50','45','0','','']);
+});
+
+test('Designer components survive layout validation and preserve formatting',()=>{
+  const d=load('summaryLayout'),sheet=load('outputFields');
+  const order=batch.captureOrder({...input,itemCategory:'ammo',quantity:4,ammunitionPackSize:10,
+    preciousMaterial:{name:'Silver',grade:'Low',minimumGpPerItem:2},naturalRoll:'20',itemRarity:'rare',
+    dcAdjustment:-2,discordRollLink:'https://discord.com/channels/1/2/3'},'Success');
+  const f=order.fields;
+  assert.equal(Object.keys(f).length,61);
+  assert.deepEqual([f.packSize,f.ammoTotal,f.grade,f.bulk,f.totalDays,f.extraSpent],['10','40','Low','0','3','2']);
+  assert.deepEqual([f.baseDC,f.rarityAdjustment,f.dcAdjustment,f.natural,f.unlinkedResult],['19','5','-2','20','Success (25, Nat 20)']);
+  assert.equal(f.activityOnly,f.fullActivity.split(' for Alice')[0]);
+  assert.deepEqual([f.formulaOwned,f.formulaOption,f.destination],['Yes','','']);
+  const line=d.newLine(1,'Fields',{field:'orderCost',label:''},{field:'dcAdjustment',label:''});
+  assert.equal(d.renderSummary(order,[line]),'260 gp | -2\n');
+  const cols=layout.defaultSheetLayout();
+  cols[0].fields=['orderCost']; cols[0].negative=true;
+  cols[1].fields=['dcAdjustment'];
+  assert.equal(sheet.renderSheet(order,layout.validateSheetLayout(cols)).split('\t').slice(0,2).join(','),'-260,-2');
+  const single=batch.captureOrder({...input,itemCategory:'ammo',ammunitionPackSize:1}).fields;
+  assert.equal(single.packSize,'1');
+  assert.equal(batch.captureOrder({...input,ammunitionPackSize:1}).fields.packSize,'');
+});
+
 test('combined sheet cells sanitize after joining and preserve numeric signs',()=>{
   const d=load('outputFields');
   const columns=layout.defaultSheetLayout();
