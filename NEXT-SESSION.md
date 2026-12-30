@@ -1,3 +1,11 @@
+# Expanded Designer fields - December 30, 2026
+
+Robert approved the expanded Designer for website version 2.3.0. See [OpenSpec](openspec/changes/expand-designer-fields/tasks.md) and [verification](docs/verification/2026-12-30-designer-fields.md). Archive pending separate approval.
+
+Both Designer dropdowns now group 61 fields by topic. Shared standard revision 2 matches all three repositories.
+
+Includes three separate client fields, clearer fallback help and a sample. See [verification](docs/verification/2026-12-30-client-fields.md).
+
 # Output Designer shipped and archived - December 26, 2026
 
 Crafting 2.2.0 shipped through [PR #1](https://github.com/tuhs1985/pf2e-crafting/pull/1) at `f759ed7`. The [shared standard](docs/TUHSRPG-DESIGNER.md) is in all three repositories. All 19 tasks are complete. See the [permanent requirements](openspec/specs/output-designer/spec.md), [archive](openspec/changes/archive/2026-12-26-add-output-designer/tasks.md) and [verification](docs/verification/2026-12-26-designer-layout.md). No active changes remain. Keep 2.2.0 under Unreleased until the next download milestone.

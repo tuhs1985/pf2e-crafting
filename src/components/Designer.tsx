@@ -19,6 +19,7 @@ const example:CraftingInput={
 const examples:Record<string,Partial<CraftingInput>>={
   Crafting:{}, Upgrade:{preciousMaterial:undefined,itemName:"Striking (Greater)",upgradeFrom:"Striking",itemCost:1000},
   Transfer:{preciousMaterial:undefined,itemName:"Striking",runeTransfer:"runestone",runestoneCost:3,itemCost:65},
+  "Client with Discord ID":{clientDiscordId:"123456789012345678"},
   "No client or fee":{clientName:"",craftingFee:undefined,preciousMaterial:undefined},
 };
 const rolls:Record<ResultType,number>={"Critical Success":28,Success:22,Failure:12,"Critical Failure":5};

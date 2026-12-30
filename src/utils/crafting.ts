@@ -244,7 +244,7 @@ export function calculateEndDate(startDate: string, setupDays: number, additiona
 }
 
 // Remove floating-point noise while retaining fractional copper amounts.
-function normalizeMoney(value: number): number {
+export function normalizeMoney(value: number): number {
   return Number(value.toFixed(8));
 }
 
@@ -329,10 +329,8 @@ export function applyCostModifier(itemCost: number, costModifierInput: string | 
 
 export function calculateOrderCosts(input: CraftingInput, resultType: string) {
   // Use itemCost with percent/flat costModifier, min 0 per item
-  const costPer = Math.max(
-    0,
-    applyCostModifier(input.runeTransfer ? normalizeMoney((input.itemCost ?? 0) * 0.1) : input.itemCost ?? 0, input.costModifier)
-  );
+  const unitCost = input.runeTransfer ? normalizeMoney((input.itemCost ?? 0) * 0.1) : input.itemCost ?? 0;
+  const costPer = Math.max(0, applyCostModifier(unitCost, input.costModifier));
   const baseCost = normalizeMoney(costPer * input.quantity);
   const baseCostCopper = normalizeMoney(baseCost * 100);
 
@@ -371,7 +369,7 @@ export function calculateOrderCosts(input: CraftingInput, resultType: string) {
   const totalFinalCopper = finalCostCopper + formulaCost + runestoneCostCopper;
   const finalCost = normalizeMoney(totalFinalCopper / 100);
 
-  return { baseCostCopper, minCostCopper, totalReduction, formulaCost, runestoneCostCopper, finalCost };
+  return { unitCost, costPer, baseCostCopper, minCostCopper, totalReduction, formulaCost, runestoneCostCopper, finalCost };
 }
 
 // Total additional days from the end of setup, not days remaining after the input.
@@ -442,7 +440,8 @@ export function summaryValues(
   resultType: string,
   endDate?: string
 ) {
-  const { costs, failed, lostCopper, recoverableCopper, spent, fee, totalCharged } = orderCharges(input, resultType);
+  const charges = orderCharges(input, resultType);
+  const { costs, failed, lostCopper, recoverableCopper, spent, fee, totalCharged } = charges;
   const material = input.preciousMaterial;
   const activity = input.runeTransfer
     ? `Transfer ${input.quantity} x ${input.itemName} ${input.runeTransfer === "runestone" ? "to a runestone" : `onto ${input.runeTransferTarget ?? "an item"}`}`
@@ -504,7 +503,7 @@ export function summaryValues(
     costLine += `\n**Total charged:** ${totalCharged} gp`;
   }
 
-  return { activityWithClient, daysStr, resultDisplay, costLine, minimum, details, loss, stone, feeText: fee === null ? "" : String(normalizeMoney(fee)) };
+  return { activity, activityWithClient, daysStr, resultDisplay, resultStr, charges, costLine, minimum, details, loss, stone, feeText: fee === null ? "" : String(normalizeMoney(fee)) };
 }
 
 export function formatSummary(input: CraftingInput, resultType: string, endDate?: string): string {
