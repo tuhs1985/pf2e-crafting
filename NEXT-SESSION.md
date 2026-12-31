@@ -1,8 +1,8 @@
-# Designer Revision 3 approved for 2.4.0 · December 31, 2026
+# Designer Revision 3 promoted to 2.5.0 · December 31, 2026
 
 Robert approved the [prototype](docs/previews/designer-v3.html) including New beside Duplicate. The [guide](docs/TUHSRPG-DESIGNER.md) matches both other apps. Crafting now implements the shared dialogs in both outputs. See [verification](docs/verification/2026-12-31-designer-revision-three.md) and [active change](openspec/changes/designer-revision-three/tasks.md). Preserve the [preview notes](docs/verification/2026-12-31-designer-preview.md).
 
-Robert approved the 2.4.0 website update through a pull request. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
+The 2.4.0 website shipped via PR #5. Robert promoted the same functionality to 2.5.0. Standalone HTML and notes prepared locally under dist-single/v2.5.0. Obtain explicit approval before tagging and publishing the GitHub release. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
 
 # Expanded Designer fields shipped and archived - December 30, 2026
 

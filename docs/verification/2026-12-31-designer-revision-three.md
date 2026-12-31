@@ -7,3 +7,8 @@ Local checkout based on 8754812. See the [approved prototype](../previews/design
 - After moving the focus helper into its own hook, source lint, application TypeScript and isolated Vite/PWA build passed. The main bundle still triggers the 500 kB advisory. Outputs under ignored dist-single/verification-designer/revision3.
 - Shared guide hashes match for Crafting, Earn Income and Game Summary. Game Summary reports seven compatibility and catalog checks, two phone-sized imports and two render checks passed. GGS and Covalon need no template edits. Other apps have not adopted the new editor code in this task.
 - Existing files remain readable. Extended layouts and backups use file version 3. Keep earlier exports when using older offline apps. No live user data, deployment, physical phone or installed PWA test. No separate independent code review.
+
+
+## 2.5.0 milestone
+
+Following the 2.4.0 website deployment, the same Designer functionality was promoted to 2.5.0. All 124 unit tests passed. Release preparation verified the equipment data and built the standalone HTML and notes. Reviewed the notes and ran all 16 browser checks successfully from the local HTML in offline Edge. No physical device testing.

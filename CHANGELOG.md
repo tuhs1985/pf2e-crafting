@@ -4,6 +4,10 @@ Database updates and bug fixes increment the patch version. New features increme
 
 ## Unreleased
 
+## 2.5.0
+
+- Download `PF2e-Crafting-v2.5.0.html` and open it in a desktop browser to use the full Designer offline. Export your characters from the website and import them into the offline app to bring your templates along.
+
 - **2.4.0** Designer now starts empty templates with New and combines fields and text in Summary lines and Sheet cells. Preview missing client details, customize punctuation per value and apply each edit in one step. Existing layouts and character backups remain readable.
 
 - **2.3.0** Summary and Sheet now group 61 fields by topic. Choose Client name, Client Discord ID and Client Discord mention separately, plus 25 new fields for prices, days spent, materials, rolls, activity, ammunition and formulas. Existing default layouts and client fallback behavior are unchanged.
