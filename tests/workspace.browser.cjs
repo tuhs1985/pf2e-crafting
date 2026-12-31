@@ -186,7 +186,7 @@ test('character and sheet templates survive reload and copy with custom columns'
   await cost.getByRole('checkbox').check();
   await click('Edit Cost (after reduction)');
   await page.getByLabel('Negative').check();
-  await click('Save');
+  await click('Apply');
   await click('Duplicate');
   await page.getByLabel('New template name').fill('Clients');
   await click('Save and use');
@@ -251,7 +251,7 @@ test('sheet edits, import and export keep the generated snapshot and column orde
   await page.getByLabel('Move Date up').click();
   await click('Edit Date');
   await page.locator('.sheet-layout-name input').first().fill('When');
-  await click('Save');
+  await click('Apply');
   await click('Files');
   const downloadEvent = page.waitForEvent('download');
   await click('Export layout');
@@ -393,8 +393,9 @@ test('Designer keeps both drafts and the submitted order across phone and wide l
   await item.fill('Longsword');
   await click('Designer');
   await click('Edit line 1');
-  await page.getByLabel('Label for Character',{exact:true}).first().fill('Hero');
-  await click('Save');
+  await page.getByText('Formatting',{exact:true}).click();
+  await page.getByLabel('Field label',{exact:true}).first().fill('Hero');
+  await click('Apply');
   await click('Sheet');
   await click('Add blank column');
   for(const width of [320,390,829,830,1200]){
@@ -453,9 +454,10 @@ test('storage failure and declined replacement preserve the template draft',asyn
   await click('Save');
   await click('Designer');
   await click('Edit line 1');
-  const label=page.getByLabel('Label for Character',{exact:true}).first();
+  await page.getByText('Formatting',{exact:true}).click();
+  const label=page.getByLabel('Field label',{exact:true}).first();
   await label.fill('Who');
-  await click('Save');
+  await click('Apply');
   page.once('dialog', d=>d.dismiss());
   await click('Save template');
   await page.getByRole('button',{name:'Who',exact:true}).waitFor();
@@ -464,6 +466,7 @@ test('storage failure and declined replacement preserve the template draft',asyn
   await click('Save and use');
   await page.getByText('Storage full').waitFor();
   await click('Edit line 1');
+  await page.getByText('Formatting',{exact:true}).click();
   assert.equal(await label.inputValue(),'Who');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('pf2e-crafting.characters.v1')).characters[0].summaryTemplates),undefined);
 });
@@ -482,8 +485,9 @@ test('combined sheet cells and custom Discord lines work on batches without losi
   await item.fill('Draft');
   await click('Designer');
   await click('Edit line 1');
-  await page.getByLabel('Label for Character',{exact:true}).first().fill('Crafter');
-  await click('Save');
+  await page.getByText('Formatting',{exact:true}).click();
+  await page.getByLabel('Field label',{exact:true}).first().fill('Crafter');
+  await click('Apply');
   await click('Duplicate');
   await page.getByLabel('New template name').fill('Guild');
   await click('Save and use');
@@ -496,7 +500,7 @@ test('combined sheet cells and custom Discord lines work on batches without losi
   await first.getByLabel('Field 2').selectOption('item');
   await click('+ Field');
   await first.getByLabel('Field 3').selectOption('client');
-  await click('Save');
+  await click('Apply');
   await click('Duplicate');
   await page.getByLabel('New template name').fill('Client log');
   await click('Save and use');
@@ -523,25 +527,30 @@ test('dialog cancel restores focus, save updates a draft, Use once bypasses stor
   await page.setViewportSize({width:320,height:710});
   await click('Designer');
   await click('Edit line 1');
+  await page.getByText('Formatting',{exact:true}).click();
   const modal=page.getByRole('dialog');
-  const label=modal.getByLabel('Label for Character');
+  const label=modal.getByLabel('Field label');
   await label.fill('Discard');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator(':focus').getAttribute('aria-label'),'Edit line 1');
   await click('Edit line 1');
+  await page.getByText('Formatting',{exact:true}).click();
   assert.equal(await label.inputValue(),'Character');
   await label.fill('Name');
-  await click('Save');
+  await click('Apply');
   await click('Edit line 4');
-  assert.equal(await modal.getByLabel('Separator').inputValue(),' | ');
+  await click('Edit part 2');
+  await page.getByText('Formatting',{exact:true}).click();
+  assert.equal(await modal.getByLabel('Separator').inputValue(),'2');
   assert.ok(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
   await click('Cancel');
-  const add = page.getByRole('button',{name:'+ Add field',exact:true});
+  const add = page.getByRole('button',{name:'+ Add line',exact:true});
   assert.equal(await add.count(),1);
   const lines = page.locator('.design-list > .design-row');
   const count = await lines.count();
   await add.click();
-  assert.equal(await modal.getByLabel('Field 1').inputValue(),'item');
+  assert.equal(await modal.getByLabel('Field 1').inputValue(),'');
+  await modal.getByLabel('Field 1').selectOption('item');
   await checkFieldGroups(modal);
   await click('+ Field');
   assert.ok(await modal.getByLabel('Field 2').locator('option[value=item]').isDisabled());
@@ -550,10 +559,11 @@ test('dialog cancel restores focus, save updates a draft, Use once bypasses stor
   assert.equal(await lines.count(),count);
   assert.ok(await add.evaluate(b=>b===document.activeElement));
   await add.click();
+  await page.getByText("Line formatting",{exact:true}).click();
   const type = modal.getByLabel('Line type');
   for (const kind of ['Text','Divider','Blank','Fields','Heading']) await type.selectOption(kind);
   await modal.getByLabel('Heading',{exact:true}).fill('Project');
-  await click('Save');
+  await click('Apply');
   page.once('dialog',d=>d.dismiss());
   await click('Crafting');
   await click('Use once');
@@ -597,9 +607,71 @@ test('grip reorder in both formats and nested fields commits once or cancels',as
   await click('Edit line 4');
   const parts=page.locator('dialog .design-row');
   await drag(parts,0,1);
-  assert.equal(await parts.first().locator('select').inputValue(),'dc');
-  await click('Save');
+  assert.match(await parts.first().innerText(),/DC/);
+  await click('Apply');
   assert.match(await rows.nth(3).innerText(),/DC \| Item Level/);
   await click('Undo');
   assert.match(await rows.nth(3).innerText(),/Item Level \| DC/);
+});
+
+test('Revision 3 starts empty, preserves labels, previews optional values and reloads both templates',async t=>{
+  const {page,click,name,level}=await workspace(t,true);
+  await name.fill('Morgan');
+  await level.fill('7');
+  await click('Save');
+  await click('Designer');
+  const modal=page.getByRole('dialog');
+  const rows=page.locator('.design-list > .design-row');
+  for(const tab of ['Summary','Sheet']){
+    await click(tab);
+    await click('New');
+    assert.equal(await rows.count(),0);
+    await page.getByLabel('New template name').fill('Commission');
+    await click(tab==='Summary'?'+ Add line':'+ Add column');
+    const first=modal.getByLabel('Field 1');
+    const caption=modal.getByLabel(tab==='Summary'?'Line label':'Column header');
+    await first.selectOption('client');
+    assert.equal(await caption.inputValue(),'Client');
+    await caption.fill('');
+    await first.selectOption('clientName');
+    assert.equal(await caption.inputValue(),'');
+    await caption.fill('For');
+    await click('+ Field');
+    await modal.getByLabel('Field 2').selectOption('clientMention');
+    await modal.getByText('Formatting',{exact:true}).click();
+    await modal.getByLabel('Before',{exact:true}).fill('(');
+    await modal.getByLabel('After',{exact:true}).fill(')');
+    const sample=modal.locator('[aria-live]');
+    assert.match(await sample.innerText(),/Morgan.*\(<@123456789012345678>\)/);
+    await modal.getByLabel('Sample client').selectOption('Name only');
+    assert.doesNotMatch(await sample.innerText(),/[()]/);
+    await modal.getByLabel('Sample client').selectOption('Neither');
+    assert.doesNotMatch(await sample.innerText(),/Morgan|[()]/);
+    for(const width of [320,375,829,830,930]){
+      await page.setViewportSize({width,height:700});
+      assert.ok(await modal.evaluate(el=>[el,el.querySelector('.composer-body'),document.documentElement].every(n=>n.scrollWidth<=n.clientWidth+1)));
+      assert.ok(await modal.getByText('Apply',{exact:true}).evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight));
+    }
+    await click('+ Text');
+    await modal.getByLabel('Text',{exact:true}).pressSequentially('invoice');
+    assert.match(await sample.innerText(),/invoice/);
+    await click('Apply');
+    assert.equal(await rows.count(),1);
+    await click('Save template');
+    await page.getByText('In use: Default').waitFor();
+    await click('Save and use');
+    await click('Designer');
+  }
+  await page.reload();
+  await click('Load');
+  await click('Load character');
+  await click('Designer');
+  for(const tab of ['Summary','Sheet']){
+    await click(tab);
+    assert.equal(await page.getByLabel(tab+' template',{exact:true}).first().inputValue(),'Commission');
+    assert.equal(await rows.count(),1);
+    await click(tab==='Summary'?'Edit line 1':'Edit For');
+    assert.match(await modal.locator('[aria-live]').innerText(),/invoice/);
+    await click('Cancel');
+  }
 });

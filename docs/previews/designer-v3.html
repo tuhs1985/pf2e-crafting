@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TUHSRPG · Designer · Revision 3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151515;color:#eee;font:14px Arial,sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;color-scheme:dark}
+header{background:#191919;border-bottom:1px solid #414141;padding:8px 12px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+header b{color:#aacfee;letter-spacing:1.2px;font-size:11px;text-transform:uppercase;margin-right:6px}
+select{background:#292929;color:inherit;border:1px solid #555;padding:6px;border-radius:6px;font:inherit;max-width:100%}
+iframe{display:block;border:0;flex:1;width:100%;margin:auto;min-height:0;background:#222}
+@media(max-width:550px){header b{display:none}header{padding:5px;gap:4px}select{font-size:13px}}
+</style>
+<header><b>Designer · Revision 3</b>
+<select id="app" aria-label="Preview app"><option>Crafting</option><option>Earn Income</option><option>Game Summary</option></select>
+<select id="size" aria-label="Preview width"><option value="100%">Fit window</option><option value="375px">Phone · 375px</option><option value="830px">Fold · 830px</option><option value="320px">Small · 320px</option></select>
+</header>
+<iframe title="Interactive Designer"></iframe>
+<template id="shell">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#222;color:#eee;font:16px/1.4 Arial,sans-serif;color-scheme:dark;overflow-wrap:anywhere}
+main{max-width:1096px;margin:auto;padding:0 8px;display:grid;grid-template-columns:minmax(0,53fr) minmax(0,47fr);gap:4px 12px;height:100vh;height:100dvh;grid-template-rows:auto minmax(0,1fr)}
+header{grid-column:1/-1;max-height:45dvh;overflow:auto;padding-bottom:8px}
+section{overflow:auto;scrollbar-width:thin;scrollbar-color:#555 #222;padding-bottom:10px}
+h1{font-size:clamp(1.2rem,6.3vw,2rem);text-align:center;line-height:1.12;margin:16px 0 8px;padding-inline:24px}
+h2{font-size:1.12rem;margin:0 auto 0 0}p{margin:6px 0}
+small,legend{color:#ccc;font-size:.88rem}
+button,select,input{border:1px solid #777;color:#eee;background:#333;border-radius:5px;font:inherit}
+button{min-height:28px;font-size:.86rem;padding:3px 9px;cursor:pointer}
+button:disabled{opacity:.42;cursor:default}
+button:hover:enabled,button[aria-pressed=true]{border-color:#9dc6ef}
+button[aria-pressed=true]{background:#384b5e}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #aacfee;outline-offset:2px}
+input:not([type=checkbox]),select{width:100%;height:38px;padding:0 8px;background:#181818;border:1px solid #444;border-radius:8px}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:#9dc6ef;flex:none}
+fieldset{border:1px solid #555;border-radius:.85rem;padding:5px 10px 10px;margin:0}
+legend{padding:0 6px}
+article,dialog{background:#262626;border-radius:16px;padding:20px;box-shadow:0 1px 8px #0003;color:#eee}
+article{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+dialog{border:1px solid #555;width:min(448px,calc(100% - 16px));max-height:95dvh}
+dialog::backdrop{background:#000a}
+dialog label,dialog .bar{margin-top:10px}
+.bar,nav,.tabs,.row,.opts,.actions{display:flex;gap:6px;align-items:center}
+.bar,.opts{flex-wrap:wrap}.grow,.bar>label{flex:1}
+.templates .grow{flex:1 1 110px}
+.templates .actions button{flex:none;white-space:nowrap;min-height:28px;font-weight:normal}
+@media(max-width:829px){.templates .actions button{min-height:34px}}
+@media(max-width:400px){.templates .actions{width:100%}.templates .actions button{flex:1}}
+.bar>label{display:flex;align-items:center;gap:6px}
+nav button,.tabs button{min-height:35px;font-weight:bold}
+nav select{flex:1}.tabs button{padding-inline:12px}
+.actions button,.views button{flex:1}
+.actions button{min-height:40px;font-weight:bold}
+.primary{background:#111;border-color:#111;font-size:1rem}
+.row{position:relative;padding:5px 0;border-bottom:1px solid #444}
+.grip{display:grid;place-items:center;flex:none;width:26px;height:32px;touch-action:none;cursor:grab;color:#bbb;user-select:none}
+.grip::before{content:"";width:12px;height:18px;background:radial-gradient(circle,currentColor 1.6px,transparent 1.9px) 0 0/6px 6px}
+.grip:hover,.moving .grip{color:#b5dcff}
+.row.moving{background:#384b5e;border-radius:5px;box-shadow:inset 0 0 0 1px #82b5df}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none}
+.row.before::after,.row.after::after{content:"";position:absolute;left:0;right:0;height:3px;background:#81c8ff;border-radius:3px;z-index:1;pointer-events:none}
+.row.before::after{top:-2px}.row.after::after{bottom:-2px}
+@media(pointer:coarse),(max-width:829px){.grip{height:36px;width:30px}}
+@media(max-width:360px){.row .name{font-size:.87rem}.row{gap:3px}}
+.row .name{flex:1;text-align:left;font-size:1rem;padding:0;border:0;background:transparent}
+.row .name:hover{color:#acd6ff}
+.row input:not(:checked)+button{color:#aaa}
+.row .icon{padding:2px;width:28px;flex:none;font-size:1rem}
+.row small{font-size:.77rem;color:#bbb}
+.add{display:block;width:100%;margin-top:8px;background:transparent}
+.link{background:transparent;border:0;font-weight:bold;margin-bottom:7px}
+.portal{position:absolute;top:17px;left:0;background:#111;border:none;padding:2px 5px}
+.sample{background:#181818;border:1px solid #444;border-radius:12px;padding:16px;white-space:pre-wrap;line-height:1.6}
+.sample div+div{margin-top:3px}
+.sample h2{margin-bottom:8px}
+.cell{display:grid;grid-template-columns:40% 1fr;border-bottom:1px solid #444;gap:6px;padding:5px}
+.help{display:block;color:#ccc;font-size:.88rem;line-height:1.5;margin-top:6px}
+.opts label{display:flex;gap:5px;align-items:center;margin-right:8px}
+footer{text-align:center;color:#aaa;font-size:.85rem;margin:14px auto}
+.phone{display:none}
+@media(max-width:829px){
+main{display:block;height:auto;max-width:516px}
+header{max-height:none}section{overflow:visible}
+article,dialog{padding:10px}.phone{display:block}
+nav{display:grid;grid-template-columns:1fr 1fr}
+nav .choose{grid-column:1/-1;display:flex;gap:6px}
+nav .choose select{flex:1}
+button{min-height:34px;padding:3px 7px}.row .icon{width:30px}
+.row{gap:4px}.row small{display:none}
+.tabs button{flex:1;padding:3px 4px}
+h2{font-size:1rem}.sample{padding:10px}
+}
+@media(min-width:830px){.choose{display:contents}}
+@media(max-width:360px){fieldset{padding-inline:6px}.row .icon{width:27px}.bar{gap:4px}}
+dialog.editor{width:min(510px,calc(100% - 16px));padding:0;overflow:hidden}
+.editor[open]{display:flex;flex-direction:column}
+.editor .bar,.editor label{margin:0}
+.editor label:not(.check){display:grid;gap:4px}
+.editor .check{display:flex;align-items:center;gap:6px}
+.editor .top,.foot,.body{padding:14px 16px}
+.editor .top{border-bottom:1px solid #454545}
+.body{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding:12px;min-height:0}
+.stack{display:grid;gap:10px}
+.part{border:1px solid #505050;border-radius:10px;margin-bottom:6px;overflow:hidden}
+.part.open{border-color:#729abc}
+.part .row{border:0;padding:4px 7px 4px 2px;background:#303030}
+.part.open .row{background:#314356}
+.part .name{line-height:1.2;overflow-wrap:anywhere}
+.part{position:relative}
+.part.moving{outline:1px solid #82b5df;outline-offset:-2px}
+.part.before{box-shadow:0 -3px #81c8ff}
+.part.after{box-shadow:0 3px #81c8ff}
+.mention{color:#c8d9ff;background:#43487b;border-radius:4px;padding:1px 3px}
+.pad{padding:10px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+summary{cursor:pointer;color:#b0d6fa;font-size:.92rem;padding-block:4px}
+details[open]>summary{margin-bottom:6px}
+.foot{border-top:1px solid #505050;background:#222;display:grid;gap:9px}
+.foot .sample{padding:7px 10px;max-height:13dvh;overflow:auto;line-height:1.4;border-color:#455970;border-radius:7px}
+.case{font-size:.85rem;display:flex;align-items:center;gap:10px;color:#badcff}
+.case select{flex:1;height:32px;color:#eee}
+.foot button{min-width:72px;min-height:34px}
+button.apply{background:#a9d4fd;color:#102235;border-color:#a9d4fd;font-weight:bold}
+.bad{color:#ffb8ae}
+.remove{color:#ffb8ae;background:transparent;border-color:#755653}
+.notice{font-size:.86rem;color:#b5d8ff}
+.row .name{overflow-wrap:anywhere}
+.row small{max-width:28%}
+.tip{padding:9px 10px;border-left:3px solid #82b5df;background:#29333e;color:#e1efff;border-radius:4px;font-size:.87rem}
+.editor [hidden]{display:none!important}
+.part .help{margin:0;color:#c1cad4;font-size:.83rem}
+.editor .row .icon{height:30px;min-height:30px}
+.cell span:empty:before{content:'Blank';color:#aaa;font-style:italic}
+@media(max-width:520px),(max-height:600px){
+.editor .top,.foot,.body{padding:9px 10px}
+.foot,.stack{gap:7px}
+.pad{padding:8px}
+.foot button{min-width:55px}
+.foot .bar{gap:4px}
+}
+@media(max-height:450px){dialog.editor{overflow:auto}.body{overflow:visible}.foot{position:static}}
+</style>
+<main>
+<header>
+<div style="position:relative;display:flow-root"><button class="portal" data-do="about" aria-label="About this preview">⋮</button><h1></h1></div>
+<button class="link" data-do="help" aria-expanded="false">Show Instructions</button>
+<p id="help" hidden>Edit a row or add a line. Choose a field, add text or another field, then try the sample cases in the dialog. Apply updates only the draft. Drag the six-dot grip or use the arrows to reorder. Escape cancels a drag. Edit a row, try a sample and compare the save actions. Everything stays in this preview until you reload. No live data or calculations. Game Summary uses sample message fields only.</p>
+<nav></nav>
+</header>
+<section id="left" aria-label="Editor"></section>
+<section id="right" aria-label="Preview"></section>
+</main>
+<dialog aria-labelledby="dialogTitle"></dialog>
+</template>
+<script>
+const frame=document.querySelector('iframe'),app=document.querySelector('#app'),size=document.querySelector('#size');
+size.onchange=()=>frame.style.maxWidth=size.value;
+const d=frame.contentDocument;
+d.body.append(document.querySelector('#shell').content.cloneNode(true));
+const $=s=>d.querySelector(s), dlg=$('dialog'),left=$('#left'),right=$('#right');
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const copy=x=>JSON.parse(JSON.stringify(x));
+
+// Sample values only. No live app storage or network calls.
+const craft={"Character":[["character","Character","Kosta","Name entered for the crafter. Blank without a name.",0],
+["characterLevel","Character level","15","Crafter’s level.",1],
+["proficiency","Proficiency","legendary","Crafter’s proficiency rank.",0]],"Client":[["client","Client","Morgan","Name first, then Discord ID. If both are missing, the default sheet column shows None.",0],
+["clientName","Client name","Morgan","Name only. Blank without a name.",0],
+["clientDiscordId","Client Discord ID","123456789012345678","ID only. Blank without an ID.",0],
+["clientMention","Client Discord mention","<@123456789012345678>","Pings the client in Discord. Blank without a 17–20 digit ID.",0]],"Activity":[["activity","Activity type","Crafting","Kind of work performed.",0],
+["fullActivity","Activity with client","Crafting 1 x Striking for Morgan","Adds a Discord mention if supplied, otherwise the name. Omits missing clients.",0],
+["activityOnly","Activity without client","Crafting 1 x Longsword (Silver, Low)","Full activity without the client or mention.",0],
+["description","Description","1 x Striking","Quantity and item with upgrade or transfer details.",0],
+["quantity","Quantity","2","Number of items or ammunition packs ordered.",1],
+["upgrade","Upgrade from","Striking","Owned version. Blank unless upgrading.",0],
+["destination","Transfer destination","Weapon","Rune transfer destination. Blank unless transferring.",0]],"Item":[["item","Item name","Striking","Item without quantity. Blank without a name.",0],
+["level","Item Level","4","Level of the finished item.",1],
+["category","Category","sword","Equipment category. Blank if unspecified.",0],
+["rarity","Rarity","common","Rarity used for this order. Blank if unspecified.",0],
+["bulk","Bulk","L","Bulk as entered. Blank if omitted.",0],
+["material","Material","Silver","Precious material name. Blank without a material.",0],
+["grade","Material grade","Standard","Precious material grade. Blank without a material.",0],
+["minimum","Material amount","2.2","Minimum value of precious material. Blank without a material.",2],
+["packSize","Pack size","10","Pieces per pack. Blank for non-ammunition.",1],
+["ammoTotal","Total ammunition","40","Pieces across all packs. Blank for non-ammunition.",1],
+["formulaOwned","Formula owned","Yes","Whether the crafter already owns the formula.",0],
+["formulaOption","Formula option","Purchase","Purchase or Work extra day. Blank when already owned.",0]],"Downtime":[["start","Start date","2026-12-25","First day of work. Blank without a date.",0],
+["date","End date","2026-12-26","Last day of work. Blank without a start date.",0],
+["days","Days","12/25-12/26","Start and completion dates. Blank without a start date.",0],
+["setup","Setup days","1","Days spent preparing the order.",1],
+["extra","Additional days","2","Additional days entered for the order.",1],
+["extraSpent","Additional days spent","3","Days worked after setup. Zero on failure.",1],
+["totalDays","Total days","5","Days spent including setup. Failure uses setup only.",1],
+["daysToMinimum","Days to minimum","18","Total extra days needed after setup. Blank without an estimate.",1],
+["minimumCost","Minimum cost","50","Lowest successful cost including purchases. Blank without an estimate.",2]],"Roll":[["dc","DC","19","Final difficulty after adjustments.",1],
+["baseDC","Base DC","19","Level-based DC before adjustments or a manual override.",1],
+["dcMod","DC Mod","rare","Rarity and custom adjustment. Blank for common items without adjustments.",0],
+["dcAdjustment","DC adjustment","2","Custom adjustment only. Zero if omitted.",1],
+["rarityAdjustment","Rarity adjustment","5","DC increase from rarity alone.",1],
+["assured","Assured?","FALSE","Whether Assurance was used.",0],
+["roll","Roll","25","Total check result.",1],
+["natural","Natural roll","20","Natural 1 or 20. Blank otherwise or with Assurance.",1],
+["status","Status","Success","Degree of success without the roll.",0],
+["result","Result with roll","Success (25)","Outcome and roll, linked when a Discord link is supplied.",0],
+["unlinkedResult","Result without link","Success (25)","Outcome and roll without a Discord link.",0],
+["link","Discord roll link","https://discord.com/channels/123/456/789","Discord message URL. Blank without a roll link.",0]],"Financial":[["cost","Cost","32.5","Amount spent after reductions, excluding the crafting fee.",2],
+["details","Cost with details","32.5 gp (reduced by 32.5 gp)","Cost with applicable reductions, materials and other charges.",0],
+["baseCost","Base cost","100","Per item or pack before Cost Mod. Uses the upgrade difference or 10% transfer price.",2],
+["modifiedCost","Modified cost","90","Per item or pack after Cost Mod.",2],
+["orderCost","Order cost","360","Modified cost × quantity, before reductions and purchases.",2],
+["reduction","Cost reduction","24","Downtime savings for the order. Zero on failure.",2],
+["formulaCost","Formula cost","5","Formula purchase for this order. Blank unless purchased.",2],
+["runestoneCost","Runestone cost","3","Total spent on new runestones. Blank for other orders.",2],
+["fee","Crafting fee","5","Fee charged for the work. Blank when the crafting fee is off.",2],
+["total","Total charged","37.5","Cost plus the fee. Blank when the crafting fee is off.",2],
+["loss","Materials on failure","0 gp lost, 5 gp recoverable","Lost and recoverable materials. Blank on success.",0],
+["materialsLost","Materials lost","5","Value lost on failure. Blank on success.",2],
+["materialsRecoverable","Materials recoverable","45","Value recovered on failure. Blank on success.",2],
+["stone","Runestone on failure","3 gp purchased","Runestone purchase on failure. Blank otherwise.",0]]};
+const income={
+ Character:[['character','Character','Kosta Chaosbrand'],['skill','Skill','Sailing Lore'],['rank','Proficiency','Expert']],
+ Activity:[['work','Activity','Earn Income'],['description','Description','Piloting a riverboat']],
+ Downtime:[['start','Start date','12/25'],['end','End date','12/31'],['days','Days','7','Total days worked.',1]],
+ Difficulty:[['level','Task level','8','Level of the job.',1],['dc','DC','24','Final difficulty.',1]],
+ Checks:[['result','Outcome','Success'],['roll','Roll','26','Total check result.',1],['method','Check method','Assurance'],['fail','Failure days','0','Zero is a valid count.',1]],
+ Earnings:[['daily','Daily income','3','Per day in gp.',2],['income','Income','21','Total income in gp.',2]]
+};
+const game={
+ Session:[['title','Session title','The Empty Ferry'],['date','Date','12/26'],['gm','GM','Robert'],['location','Location','Wharf 4']],
+ Story:[['players','Players','Jana, Theo, Mira'],['recap','Recap','The party followed the ferryman’s trail to Wharf 4.']],
+ Rewards:[['xp','XP','80','Total experience.',1],['reward','Rewards','12 gp each'],['next','Next session','January 9']]
+};
+const config=[
+ ['PF2e Crafting Generator','Crafting','Westmarch',craft,['Name and mention','Name only','Mention only','No client','No optional values']],
+ ['PF2e Earn Income','Earn Income','Downtime log',income,['Full details','No method','No description','No optional values']],
+ ['Game Summary','Session','Simple Recap',game,['Full details','No GM','Zero XP','No optional values']]
+];
+let index=0,tab=0,editing=true,view=0,notice='',sample=0;
+const states={};
+const sheet=()=>index!==2&&tab===1;
+const labels=()=>index===2?['Message layout']:['Summary','Sheet'];
+const fields=()=>Object.values(config[index][3]).flat();
+const info=k=>fields().find(f=>f[0]===k);
+const titleOf=p=>p.key==='text'?(p.text||'Text'):info(p.key)?.[1]||'Choose field';
+const part=(key='',props={})=>({key,sep:' ',before:'',after:'',label:'',text:'',...props});
+const line=(label,...parts)=>({label,parts:parts.map(p=>typeof p==='string'?part(p):p),visible:true,auto:false,when:'Always',style:'Normal',gap:false,negative:false});
+function defaults(){
+ if(index===0)return [
+ line('Character','character'),line('Client','clientName',part('clientMention',{before:'(',after:')'})),
+ line('Activity','activityOnly'),line('Days','days'),line('Item Level','level',part('dc',{sep:' | ',label:sheet()?'':'DC'})),
+ line('Result','result'),line('Cost','cost'),line('Crafting fee','fee'),line('Total charged','total')];
+ if(index===1)return [line('Character','character'),line('Activity','work',part('method',{before:'(',after:')'})),
+ line('Skill','skill'),line('Description','description'),line('Days','days'),line('Result','result',part('roll',{before:'(',after:')'})),
+ line('Failure days','fail'),line('Income','income')];
+ return [{...line('','title'),style:'Heading'},line('','date',part('gm',{sep:' | ',label:'GM'}),part('xp',{sep:' | ',label:'XP'})),
+ line('Players','players'),line('Recap','recap'),line('Rewards','reward'),line('Next session','next')];
+}
+function make(){
+ const rows=defaults(),name=config[index][2];
+ return {name,active:name,library:new Map([[name,copy(rows)],['Compact',copy(rows.slice(0,3))]]),rows,original:copy(rows),history:[],temporary:null};
+}
+function state(){return states[index+':'+tab]??=make()}
+function sampleValue(k,which){
+ const missing=[
+ [[],['clientMention','clientDiscordId'],['clientName'],['clientName','clientMention','clientDiscordId','client'],['clientName','clientMention','clientDiscordId','client','fee','total','link']],
+ [[],['method'],['description'],['method','description','roll']],
+ [[],['gm'],[],['gm','reward','next']]
+ ][index][which];
+ if(missing.includes(k))return '';
+ if(index===2&&k==='xp'&&which>=2)return '0';
+ if(index===0){
+  const val={character:'Kosta Chaosbrand',quantity:'1',activityOnly:'Crafting 1 × Striking',fullActivity:'Crafting 1 × Striking'+[' for <@123456789012345678>',' for Morgan',' for <@123456789012345678>','',''][which],
+   client:which===2?'123456789012345678':'Morgan',baseCost:'65',modifiedCost:'65',orderCost:'65',reduction:'32.5',minimumCost:'32.5',daysToMinimum:'1',extra:'1',extraSpent:'1',totalDays:'2',dcAdjustment:'0',rarityAdjustment:'0',rarity:'common',category:'equipment',bulk:'0',grade:'',material:'',minimum:'',natural:'',packSize:'',ammoTotal:'',destination:'',runestoneCost:'',upgrade:'',formulaOption:'',formulaCost:'',materialsLost:'',materialsRecoverable:'',loss:'',stone:'',dcMod:''};
+  if(Object.hasOwn(val,k))return val[k];
+ }
+ return info(k)?.[2]??'';
+}
+function compose(r,which,mode){
+ const wrap=(s,tag,mark)=>mode===0?'<'+tag+'>'+s+'</'+tag+'>':mode===1?mark+s+mark:s;
+ const label=s=>s?wrap(esc(s)+':','b','**')+' ':'';
+ let value='';
+ for(const p of r.parts){
+  let v=p.key==='text'?p.text:sampleValue(p.key,which);
+  if(v==='')continue;
+  if(!sheet()&&info(p.key)?.[4]===2)v+=' gp';
+  if(sheet()&&r.negative&&numeric(r))v=String(-Number(v));
+  const display=mode===0&&['clientMention','fullActivity'].includes(p.key)
+   ?esc(v).replace('&lt;@123456789012345678&gt;','<span class="mention" title="Sample Discord mention">@Morgan</span>'):esc(v);
+  value+=(value?esc(p.sep):'')+(sheet()?'':label(p.label))+esc(p.before)+display+esc(p.after);
+ }
+ if(sheet())return value;
+ if(!value||r.when==='Full sample only'&&which!==0)return '';
+ value=label(r.label)+value;
+ if(r.style==='Bold')value=wrap(value,'b','**');
+ if(r.style==='Italic')value=wrap(value,'i','_');
+ if(r.style==='Heading')value=mode===0?'<h2>'+value+'</h2>':mode===1?'## '+value:value;
+ if(r.style==='Quote')value=mode===0?'<span style="border-left:3px solid #888;padding-left:8px">'+value+'</span>':mode===1?'&gt; '+value:value;
+ return value;
+}
+function numeric(r){const [p]=r.parts;return r.parts.length===1&&info(p.key)?.[4]&&!p.before&&!p.after}
+
+function btn(text,action,attr=''){return '<button data-do="'+action+'" '+attr+'>'+esc(text)+'</button>'}
+const pressed=v=>'aria-pressed="'+v+'"';
+const options=(values,current)=>values.map((v,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(v)+'</option>').join('');
+function dirty(){const s=state();return JSON.stringify(s.rows)!==JSON.stringify(s.library.get(s.name))}
+function change(fn){
+ const s=state();s.history.push(copy(s.rows));if(s.history.length>50)s.history.shift();fn(s);notice='';render()
+}
+function reorder(from,to){
+ if(from===to)return;
+ change(s=>s.rows.splice(to,0,...s.rows.splice(from,1)));
+ left.querySelectorAll('.row .name')[to].focus({preventScroll:true});
+}
+let drag=null;
+function clearMarker(){
+ if(drag.marker)drag.marker.classList.remove('before','after');
+ drag.marker=null;
+}
+function destination(){
+ const {rows,x,y,from}=drag;
+ const pane=drag.container.getBoundingClientRect();
+ const boxes=rows.map(row=>row.getBoundingClientRect());
+ const first=boxes[0],last=boxes.at(-1);
+ clearMarker();
+ drag.to=from;
+ if(x<first.left-6||x>first.right+6||y<Math.max(0,pane.top,first.top-12)||
+    y>Math.min(d.defaultView.innerHeight,pane.bottom,last.bottom+12))return;
+ const next=boxes.findIndex(b=>y<b.top+b.height/2);
+ const slot=next<0?rows.length:next;
+ drag.to=slot>from?slot-1:slot;
+ if(drag.to===from)return;
+ drag.marker=rows[next<0?rows.length-1:next];
+ drag.marker.classList.add(next<0?'after':'before');
+}
+function scrollDrag(){
+ if(!drag||!drag.active)return;
+ const view=d.defaultView;
+ const wide=view.matchMedia('(min-width:830px)').matches;
+ const pane=drag.container.getBoundingClientRect();
+ const top=wide||drag.inner?pane.top:0,bottom=wide||drag.inner?pane.bottom:view.innerHeight;
+ const {x,y}=drag;
+ if(x>=pane.left&&x<=pane.right&&y>=top&&y<=bottom){
+   const edge=Math.min(52,(bottom-top)/4);
+   const delta=Math.min(0,y-top-edge)+Math.max(0,y-bottom+edge);
+   if(delta){
+     const scroller=drag.inner?drag.container:wide?left:d.scrollingElement;
+     scroller.scrollTop+=delta/5;
+     destination();
+   }
+ }
+ drag.frame=requestAnimationFrame(scrollDrag);
+}
+function finishDrag(commit=false){
+ if(!drag)return;
+ const {from,to,grip,id,frame,rows,active,inner}=drag;
+ cancelAnimationFrame(frame);
+ clearMarker();
+ rows[from].classList.remove('moving');
+ d.body.classList.remove('dragging');
+ drag=null;
+ if(grip.hasPointerCapture(id))grip.releasePointerCapture(id);
+ if(commit&&active&&from!==to)(inner?movePart:reorder)(from,to);
+}
+d.addEventListener('pointerdown',e=>{
+ const grip=e.target.closest('.grip');
+ if(!grip||drag||!e.isPrimary||e.button!==0)return;
+ const inner=dlg.contains(grip),container=inner?$('.body'):left;
+ const rows=Array.from(container.querySelectorAll(inner?'.part':'.row'));
+ if(rows.length<2)return;
+ e.preventDefault();
+ const from=rows.indexOf(grip.closest(inner?'.part':'.row'));
+ grip.setPointerCapture(e.pointerId);
+ drag={inner,container,rows,from,to:from,grip,id:e.pointerId,startX:e.clientX,startY:e.clientY};
+});
+d.addEventListener('pointermove',e=>{
+ if(!drag||e.pointerId!==drag.id)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.active){
+   if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)<5)return;
+   drag.active=true;
+   drag.rows[drag.from].classList.add('moving');
+   d.body.classList.add('dragging');
+   drag.frame=requestAnimationFrame(scrollDrag);
+ }
+ destination();
+});
+d.addEventListener('pointerup',e=>{
+ if(drag?.id!==e.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(drag.active)destination();
+ finishDrag(true);
+});
+for(const event of ['pointercancel','lostpointercapture']){
+ d.addEventListener(event,e=>{if(drag?.id===e.pointerId)finishDrag()});
+}
+for(const target of [window,d.defaultView]){
+ target.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag){e.preventDefault();finishDrag()}});
+ target.addEventListener('blur',()=>finishDrag());
+ target.addEventListener('resize',()=>finishDrag());
+}
+function render(){
+ finishDrag();
+ const s=state(),names=[...s.library.keys()],def=config[index][2];
+ $('h1').textContent=config[index][0];
+ $('nav').innerHTML=btn(config[index][1],'work',pressed(!editing))+btn('Designer','design',pressed(editing))+
+ '<div class="choose"><select id="choose" aria-label="Template">'+options(names,names.indexOf(!editing&&!s.temporary?s.active:s.name))+'</select>'+btn('Files','files')+'</div>';
+ const rows=s.rows.map((r,i)=>{
+   const name=r.parts.map(titleOf).join(' + ')||'Blank column',type=r.parts.length>1?r.parts.length+' values':r.parts[0]?.key==='text'?'Text':r.parts.length?'Field':'Blank';
+   return '<div class="row"><span class="grip" title="Drag to reorder" aria-hidden="true"></span><input aria-label="Show '+esc(r.label||name)+'" type="checkbox" data-check="'+i+'" '+(r.visible?'checked':'')+'>'+
+   btn(r.label||name,'edit'+i,'class="name"')+'<small>'+esc(type)+'</small>'+btn('Edit','edit'+i)+
+   btn('⧉','dup'+i,'class="icon" aria-label="Duplicate row '+(i+1)+'"')+
+   btn('↑','up'+i,'class="icon" aria-label="Move row '+(i+1)+' up" '+(i?'':'disabled'))+
+   btn('↓','down'+i,'class="icon" aria-label="Move row '+(i+1)+' down" '+(i===s.rows.length-1?'disabled':''))+'</div>'
+ }).join('');
+ const tools='<div class="bar"><h2>Template designer</h2>'+btn('Undo','undo',s.history.length?'':'disabled')+btn('Preview ↓','jump','class="phone"')+'</div>'+
+ '<div class="bar templates"><small class="grow">In use: '+esc(s.temporary?'Temporary':s.active)+'</small><div class="actions">'+btn('New','new')+btn('Duplicate','duplicate')+btn('Delete','delete',s.name===def?'disabled':'')+'</div></div>'+
+ '<div class="tabs">'+labels().map((name,i)=>btn(name,'tab'+i,pressed(i===tab))).join('')+'</div>';
+ left.innerHTML='<article>'+(editing?tools+'<fieldset><legend>'+(sheet()?'Sheet columns':index===2?'Message layout':'Summary lines')+'</legend>'+rows+btn(sheet()?'+ Add column':'+ Add line','add','class="add"')+(sheet()?btn('+ Blank column','blank','class="add"'):'')+'</fieldset>'+
+ '<div class="bar"><small class="grow">'+(dirty()?'Unsaved changes':'Saved in preview')+'</small>'+btn('Reset layout','reset')+(index===2?'':btn('Use once','once'))+'</div>'+
+ '<div class="actions">'+btn('Save template','save')+btn('Save and use','use','class="primary"')+'</div>':
+ '<h2>'+esc(s.temporary?'Temporary layout':s.active)+'</h2><p>Here’s how the selected layout looks with sample data. The working app is simulated.</p>'+btn('Return to Designer','design','class="primary"'))+
+ (notice?'<small role="status">'+esc(notice)+'</small>':'')+'</article>';
+ preview()
+}
+
+function cases(id,which){
+ return '<div class="case"><label for="'+id+'">Sample</label><select id="'+id+'">'+options(config[index][4],which)+'</select></div>';
+}
+function preview(){
+ const s=state(),rows=editing?s.rows:s.temporary||s.library.get(s.active);
+ const text=rows.filter(r=>r.visible).map(r=>{
+  const html=compose(r,sample,sheet()?2:view);
+  if(sheet())return '<div class="cell"><strong>'+esc(r.label)+'</strong><span>'+html+'</span></div>';
+  if(!html)return '';
+  return view===0?'<div'+(r.gap?' style="margin-top:1em"':'')+'>'+html+'</div>':(r.gap?'\n':'')+html;
+ }).filter(Boolean).join(view&&!sheet()?'\n':'');
+ right.innerHTML='<article><div class="bar"><h2>'+(sheet()?'Sample sheet row':index===2?'Sample message':'Sample summary')+'</h2>'+btn('↑ Editor','back','class="phone"')+'</div>'+
+ cases('sample',sample)+(sheet()?'':'<div class="tabs views">'+['Preview','Markdown','Plain text'].map((v,i)=>btn(v,'view'+i,pressed(i===view))).join('')+'</div>')+
+ '<div class="sample">'+(text||'No visible fields')+'</div>'+
+ '<div class="bar"><small class="grow">Sample data only</small>'+btn('Reset sample','sample')+'</div>'+
+ (editing&&!rows.length?'<div class="tip">Choose <b>'+(sheet()?'+ Add column':'+ Add line')+'</b> to start your template.</div>':
+ editing&&s.name===config[index][2]?'<div class="tip">Try editing <b>'+['Client','Activity','the date line'][index]+'</b>. Change the sample inside the dialog to test missing values.</div>':'')+
+ '</article><footer>Revision 3 preview · Templates last until reload</footer>';
+}
+function modal(title,body){
+ dlg.className='';dlg.innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+body;dlg.showModal();
+}
+let draft,position,opened,scenario,backTo,undoParts;
+const separators=[' ', ', ', ' | ', ' / ', ' — ', '', ': '];
+const styles=['Normal','Bold','Italic','Heading','Quote'];
+const conditions=['Always','Full sample only'];
+const action=(label,cmd,attrs='')=>'<button type="button" data-act="'+cmd+'" '+attrs+'>'+esc(label)+'</button>';
+const input=(label,key,v,attrs='')=>'<label>'+label+'<input data-key="'+key+'" maxlength="120" value="'+esc(v)+'" '+attrs+'></label>';
+function edit(i){
+ backTo=d.activeElement;position=i;scenario=sample;opened=0;undoParts=[];
+ draft=copy(state().rows[i]||{...line('',part()),auto:true});
+ const name=(state().rows[i]?'Edit ':'Add ')+(sheet()?'column':'line');
+ dlg.className='editor';
+ dlg.innerHTML='<div class="top bar"><h2 id="dialogTitle">'+name+'</h2>'+action('Undo','undo')+'</div>'+
+ '<div class="body stack"></div><div class="foot">'+cases('scenario',scenario)+
+ '<div><small>Live example</small><div class="sample" id="live" aria-live="polite"></div></div>'+
+ '<div class="bar">'+(state().rows[i]?action('Remove','remove','class="remove"'):'')+'<span class="grow"></span>'+action('Cancel','cancel')+action('Apply','apply','class="apply"')+'</div></div>';
+ paint();dlg.showModal();focusPart();
+}
+function focusPart(){
+ const el=$('.part.open .choice')||$('.part.open input')||$('.part.open .name')||$('#caption');
+ el?.focus({preventScroll:true});el?.scrollIntoView({block:'nearest'});
+}
+function remember(){
+ const snap=JSON.stringify(draft);
+ if(undoParts.at(-1)!==snap)undoParts.push(snap);
+ if(undoParts.length>50)undoParts.shift();
+}
+function showPart(p,i){
+ const active=i===opened,lit=p.key==='text';
+ const arrows=action('↑','up','class="icon" aria-label="Move part '+(i+1)+' up" '+(i?'':'disabled'))+
+ action('↓','down','class="icon" aria-label="Move part '+(i+1)+' down" '+(i===draft.parts.length-1?'disabled':''));
+ const head='<div class="row">'+(draft.parts.length>1?'<span class="grip" title="Drag to reorder"></span>':'')+
+ action((i+1)+'. '+titleOf(p),'open','class="name" aria-expanded="'+active+'"')+
+ (!active?action('Edit','open'):'')+(draft.parts.length>1?arrows+action('×','drop','class="icon" aria-label="Remove part '+(i+1)+'"'):'')+'</div>';
+ let content='';
+ if(active){
+  const opts=Object.entries(config[index][3]).map(([group,items])=>'<optgroup label="'+esc(group)+'">'+items.map(([key,n])=>
+   '<option value="'+key+'" '+(key===p.key?'selected':index===0&&draft.parts.some(other=>other.key===key)?'disabled':'')+'>'+esc(n)+'</option>').join('')+'</optgroup>').join('');
+  const sep=separators.indexOf(p.sep);
+  const separator=i?'<label>Separator<select data-key="sep">'+options(['Space','Comma (,)','Pipe (|)','Slash (/)','Dash (—)','None','Colon (:)','Custom'],sep<0||p.custom?7:sep)+'</select></label>'+
+   (sep<0||p.custom?input('Custom separator','sepText',p.sep):''):'';
+  const field=lit?input('Text','text',p.text,'placeholder="Enter text" class="choice"'):
+    '<label>Field<select class="choice" data-key="key"><option value="" disabled '+(!p.key?'selected':'')+'>Choose field</option>'+opts+'</select></label><small class="help"></small>';
+  content='<div class="pad stack">'+field+
+   '<details '+(p.expand?'open':'')+' data-format><summary>Formatting</summary><div class="stack">'+separator+
+   (!sheet()&&!lit?input('Field label','label',p.label,'placeholder="Optional"'):'')+
+   '<div class="pair">'+input('Before','before',p.before,'placeholder="e.g. ("')+input('After','after',p.after,'placeholder="e.g. )"')+'</div>'+
+   '<small>Before and After appear only with this value.'+(i?' The separator appears only between values.':'')+'</small></div></details></div>';
+ }
+ return '<div data-part="'+i+'" class="part '+(active?'open':'')+'">'+head+content+'</div>';
+}
+function paint(){
+ const body=$('.body'),scroll=body.scrollTop;
+ const openedLine=body.querySelector('#lineStyle')?.open;
+ body.innerHTML=input(sheet()?'Column header':'Line label','caption',draft.label,'id="caption" placeholder="Optional"')+
+ '<div>'+draft.parts.map(showPart).join('')+'</div>'+
+ '<div class="actions">'+action('+ Field','field')+action('+ Text','literal')+'</div>'+
+ (sheet()?'<label class="check" id="sign"><input type="checkbox" data-key="negative" '+(draft.negative?'checked':'')+'> Negative value</label>':
+ '<details id="lineStyle" '+(openedLine?'open':'')+'><summary>Line formatting</summary><div class="stack"><label>Display as<select data-key="style">'+options(styles,styles.indexOf(draft.style))+'</select></label>'+
+ '<label class="check"><input type="checkbox" data-key="gap" '+(draft.gap?'checked':'')+'> Blank line before</label></div></details>'+
+ '<details><summary>Show when · '+draft.when+'</summary><select aria-label="Show when" data-key="when">'+options(conditions,conditions.indexOf(draft.when))+'</select></details>');
+ body.scrollTop=scroll;
+ live();
+}
+function live(){
+ const p=draft.parts[opened];
+ const meta=p&&info(p.key);
+ const help=$('.part.open .help');
+ if(help)help.textContent=meta?(meta[3]||meta[1])+' Example: '+meta[2]+(!sheet()&&meta[4]===2?' gp':''):'Select a field to see a sample.';
+ const display=$('.part.open .name');
+ if(display)display.textContent=(opened+1)+'. '+titleOf(p);
+ if(sheet()){
+  $('#sign').hidden=!numeric(draft);
+  if(!numeric(draft)){draft.negative=false;$('#sign input').checked=false}
+ }
+ const missing=draft.parts.some(p=>!p.key||(p.key==='text'&&!p.text.trim()));
+ const html=compose(draft,scenario,0);
+ $('#live').innerHTML=missing?'<small>Choose a field or enter text for each part.</small>':sheet()?'<div class="cell"><strong>'+esc(draft.label)+'</strong><span>'+html+'</span></div>':html||'<small>This line is hidden for this sample.</small>';
+ $('[data-act=apply]').disabled=missing;
+ $('[data-act=undo]').disabled=!undoParts.length;
+}
+dlg.addEventListener('focusin',e=>{if(e.target.matches('input[data-key]'))e.target.dataset.fresh='yes'});
+dlg.addEventListener('input',e=>{
+ const el=e.target,k=el.dataset.key;
+ if(!k||!dlg.classList.contains('editor'))return;
+ const p=draft.parts[opened],v=el.value;
+ if(el.tagName==='SELECT'||el.type==='checkbox'||el.dataset.fresh){remember();delete el.dataset.fresh}
+ if(k==='caption'){draft.auto=false;draft.label=v}
+ else if(k==='key'){
+  p.key=v;
+  if(draft.auto&&opened===0){draft.label=titleOf(p);$('#caption').value=draft.label}
+ }else if(k==='style')draft.style=styles[+v];
+ else if(k==='when'){draft.when=conditions[+v];el.previousElementSibling.textContent='Show when · '+draft.when}
+ else if(el.type==='checkbox')draft[k]=el.checked;
+ else if(k==='sep'){p.custom=+v===7;p.sep=separators[+v]??'';p.expand=true;paint();$(p.custom?'[data-key=sepText]':'[data-key=sep]').focus();return}
+ else p[k==='sepText'?'sep':k]=v;
+ live();
+});
+dlg.addEventListener('toggle',e=>{
+ if(e.target.hasAttribute('data-format')&&e.target.isConnected&&draft.parts[opened]){
+  draft.parts[opened].expand=e.target.open;
+  if(e.target.open)e.target.scrollIntoView({block:'nearest'});
+ }
+},true);
+function movePart(i,j){
+ if(i===j)return;
+ remember();draft.parts.splice(j,0,...draft.parts.splice(i,1));draft.auto=false;opened=j;paint();focusPart();
+}
+function finishEdit(remove){
+ const next=copy(draft);
+ next.parts.forEach(p=>delete p.expand);
+ dlg.close();
+ change(s=>s.rows.splice(position,1,...(remove?[]:[next])));
+ (left.querySelectorAll('.row .name')[Math.min(position,state().rows.length-1)]||$('[data-do=add]')).focus();
+}
+dlg.addEventListener('click',e=>{
+ const cmd=e.target.closest('[data-act]')?.dataset.act;if(!cmd)return;
+ const i=Number(e.target.closest('.part')?.dataset.part);
+ if(cmd==='cancel'){dlg.close();backTo?.focus();return}
+ if(cmd==='apply'||cmd==='remove'){finishEdit(cmd==='remove');return}
+ if(cmd==='up'||cmd==='down'){movePart(i,i+(cmd==='up'?-1:1));return}
+ if(cmd==='open'){opened=opened===i?-1:i;paint();if(opened<0)dlg.querySelectorAll('.part .name')[i].focus();else focusPart();return}
+ if(cmd==='undo'){draft=JSON.parse(undoParts.pop());opened=Math.min(Math.max(opened,0),draft.parts.length-1)}
+ else{
+  remember();
+  if(cmd==='drop'){
+   draft.parts.splice(i,1);opened=Math.min(i,draft.parts.length-1);
+   if(i===0&&draft.auto)draft.label=info(draft.parts[0]?.key)?.[1]||'';
+  }
+  if(cmd==='field'||cmd==='literal'){
+   if(!draft.parts[0]?.key&&draft.parts.length===1&&cmd==='literal')draft.parts=[];
+   draft.parts.push(part(cmd==='field'?'':'text'));opened=draft.parts.length-1;
+  }
+ }
+ paint();focusPart();
+});
+
+function named(rows,action){
+ const s=state(),fresh=action==='new';
+ modal(fresh?'New template':'Name this template',(fresh?'<p>Start with an empty '+(sheet()?'sheet':'message')+' layout.</p>':'')+
+ '<label style="display:block">Template name<input maxlength="50" id="newname" value="'+(fresh?'':esc(s.name+' copy'))+'"></label><p id="error" role="alert"></p><div class="actions">'+btn('Cancel','cancel')+btn(fresh?'Create':'Save template','create','class="primary"')+'</div>');
+ $('#newname').select();
+ $('#newname').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();dlg.querySelector('[data-do=create]').click()}};
+ dlg.querySelector('[data-do=create]').onclick=()=>{
+   const n=$('#newname').value.trim();
+   if(!n||s.library.has(n)){$('#error').textContent='Choose a new name.';return}
+   if(fresh&&dirty()&&!confirm('Discard unsaved edits to '+s.name+' and start a new template?'))return;
+   dlg.close();s.library.set(n,copy(rows));s.rows=copy(rows);s.name=n;s.history=[];
+   if(action==='use'){s.active=n;s.temporary=null;editing=false}
+   notice='Saved in preview.';render()
+ }
+}
+d.addEventListener('change',e=>{
+ const el=e.target,s=state();
+ if(el.id==='choose'){
+   if(!dirty()||confirm('Discard draft changes?')){
+     s.name=[...s.library.keys()][+el.value];s.rows=copy(s.library.get(s.name));s.history=[];
+     if(!editing){s.active=s.name;s.temporary=null}
+   }
+   notice='';render()
+ }
+ if(el.hasAttribute('data-check'))change(s=>s.rows[+el.dataset.check].visible=el.checked);
+ if(el.id==='sample'){sample=+el.value;preview()}
+ if(el.id==='scenario'){scenario=+el.value;live()}
+});
+d.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.do;if(!a)return;
+ const s=state(),i=Number(a.match(/[0-9]+$/)?.[0]);notice='';
+ if(a==='help'){$('#help').hidden=!$('#help').hidden;e.target.textContent=$('#help').hidden?'Show Instructions':'Hide Instructions';e.target.setAttribute('aria-expanded',!$('#help').hidden);return}
+ if(a==='cancel'){dlg.close();return}
+ if(a==='about'){modal('Designer preview','<p>Switch apps above. All templates use fictional sample data and stay in memory. Reload to start over.</p>'+btn('Close','cancel'));return}
+ if(a==='files'){
+   modal('Layout files','<p>Only Revision 3 preview files for this app and tab are supported.</p><div class="bar">'+btn('Export layout','export')+btn('Import layout','import')+btn('Cancel','cancel')+'</div><input type="file" id="file" accept=".json" hidden><small id="error"></small>');
+   const file=$('#file'),target=index+':'+tab;
+   file.onchange=async()=>{
+     try{
+       const f=file.files[0];if(!f||f.size>100000)throw Error();
+       const data=JSON.parse(await f.text());
+       if(data.preview!==target||!Array.isArray(data.rows)||data.rows.length>80)throw Error();
+       const str=v=>{if(typeof v!=='string'||v.length>180)throw Error();return v};
+       const rows=data.rows.map(r=>{
+         if(!Array.isArray(r.parts)||r.parts.length>80||!styles.includes(r.style)||!conditions.includes(r.when))throw Error();
+         const parts=r.parts.map(p=>{
+           if(!info(p.key)&&p.key!=='text')throw Error();
+           return part(p.key,{sep:str(p.sep),before:str(p.before),after:str(p.after),label:str(p.label),text:str(p.text),custom:!!p.custom});
+         });
+         return {...line(str(r.label),...parts),visible:!!r.visible,auto:!!r.auto,negative:!!r.negative,style:r.style,when:r.when,gap:!!r.gap}
+       });
+       if(dirty()&&!confirm('Replace this draft?'))return;
+       dlg.close();editing=true;change(s=>s.rows=rows)
+     }catch{$('#error').textContent='Choose a valid preview file for this app and tab.'}
+   };return
+ }
+ if(a==='export'){
+   const link=d.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({preview:index+':'+tab,rows:s.rows})],{type:'application/json'}));
+   link.download='designer-v3-preview.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);dlg.close();return
+ }
+ if(a==='import'){$('#file').click();return}
+ if(a==='jump'||a==='back'){(a==='jump'?right:$('header')).scrollIntoView();return}
+ if(a.startsWith('view')){view=i;preview();return}
+ if(a==='sample'){sample=0;preview();return}
+ if(a==='blank'){change(s=>s.rows.push(line('')));return}
+ if(a.startsWith('edit')||a==='add'){edit(a==='add'?s.rows.length:i);return}
+ if(a==='new'){named([],a);return}
+ if(a==='duplicate'){named(s.rows,a);return}
+ if(a.startsWith('dup')){change(s=>s.rows.splice(i+1,0,copy(s.rows[i])));return}
+ if(a.startsWith('up')||a.startsWith('down')){
+   const j=i+(a.startsWith('up')?-1:1);
+   reorder(i,j);left.querySelectorAll('.row .name')[j].scrollIntoView({block:'nearest'});return
+ }
+ if(a==='reset'){change(s=>s.rows=copy(s.original));return}
+ if(a==='undo'&&s.history.length)s.rows=s.history.pop();
+ if(a==='delete'){
+   if(!confirm('Delete this preview template?'))return;
+   s.library.delete(s.name);if(s.active===s.name)s.active=config[index][2];
+   s.name=s.active;s.rows=copy(s.library.get(s.name));s.history=[]
+ }
+ if(a==='save'||a==='use'){
+   if(dirty()&&s.name===config[index][2]){named(s.rows,a);return}
+   if(dirty()&&!confirm('Overwrite this preview template?'))return;
+   s.library.set(s.name,copy(s.rows));notice='Saved in preview.';
+   if(a==='use'){s.active=s.name;s.temporary=null;editing=false}
+ }
+ if(a==='once'){s.temporary=copy(s.rows);editing=false;notice='Temporary layout. Saved templates are unchanged.'}
+ if(a==='work')editing=false;
+ if(a==='design')editing=true;
+ if(a.startsWith('tab'))tab=i;
+ if(['work','design','use','once'].includes(a))d.defaultView.scrollTo(0,0);
+ if(!['create','apply','remove'].includes(a))render()
+});
+app.onchange=()=>{
+ if(dlg.open)dlg.close();
+ index=app.selectedIndex;tab=0;editing=true;view=0;sample=0;notice='';
+ left.scrollTop=right.scrollTop=0;d.defaultView.scrollTo(0,0);render()
+};
+render();
+</script>
+</html>

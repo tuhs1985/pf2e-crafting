@@ -1,7 +1,7 @@
-import { validateSummary, type SummaryLayout } from './summaryLayout';
+import { extendedSummary, validateSummary, type SummaryLayout } from './summaryLayout';
 export type SummaryTemplate = {name: string; layout: SummaryLayout};
 import type { Proficiency } from './crafting';
-import { validateSheetLayout, type SheetLayout } from './sheetLayout';
+import { extendedSheet, validateSheetLayout, type SheetLayout } from './sheetLayout';
 export type SheetTemplate = { name: string; layout: SheetLayout };
 export type CharacterProfile = { name: string; level: number; proficiency: Proficiency;
   summaryTemplates?: SummaryTemplate[]; activeSummaryTemplate?: string;
@@ -59,21 +59,26 @@ export function validateProfile(value: unknown): CharacterProfile {
 }
 export function parseProfiles(text: string): CharacterProfile[] {
   const data = JSON.parse(text);
-  if (!(data?.version === 1 || (data?.version === 2 && data.kind === "crafting-characters")) || !Array.isArray(data.characters) || data.characters.length > 1000) {
+  if (!(data?.version === 1 || ([2,3].includes(data?.version) && data.kind === "crafting-characters")) || !Array.isArray(data.characters) || data.characters.length > 1000) {
     throw new Error('Choose a character backup exported by this app.');
   }
   const profiles: CharacterProfile[] = data.characters.map(validateProfile);
-  if (data.version === 1 && hasDesignerData(profiles)) throw new Error("Unsupported character backup format.");
+  if ((data.version === 1 && hasDesignerData(profiles)) || (data.version!==3 && extendedProfiles(profiles))) throw new Error("Unsupported character backup format.");
   if (new Set(profiles.map((p: CharacterProfile) => profileKey(p.name))).size !== profiles.length) {
     throw new Error('The backup contains duplicate character names.');
   }
   return profiles;
+}
+function extendedProfiles(characters:CharacterProfile[]) {
+  return characters.some(p=>(p.sheetLayout && extendedSheet(p.sheetLayout)) ||
+    p.sheetTemplates?.some(t=>extendedSheet(t.layout)) || p.summaryTemplates?.some(t=>extendedSummary(t.layout)));
 }
 function hasDesignerData(characters: CharacterProfile[]) {
   return characters.some(p => p.summaryTemplates || p.sheetLayout?.some(c=>c.fields) ||
     p.sheetTemplates?.some(t=>t.layout.some(c=>c.fields)));
 }
 export function serializeProfiles(characters: CharacterProfile[]) {
+  if(extendedProfiles(characters)) return JSON.stringify({version:3,kind:"crafting-characters",characters});
   return hasDesignerData(characters) ? JSON.stringify({version:2,kind:"crafting-characters",characters})
     : JSON.stringify({version:1,characters},null,2);
 }

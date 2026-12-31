@@ -1,15 +1,16 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-export function Dialog({title,children,cancel}:{title:string;children:ReactNode;cancel:()=>void}) {
+export function Dialog({title,children,cancel,action}:{title:string;action?:ReactNode;children:ReactNode;cancel:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
     const dialog=ref.current!;
     dialog.showModal();
+    dialog.querySelector<HTMLElement>(".choice")?.focus();
     return ()=>dialog.close();
   },[]);
   return <dialog className="designer layout-dialog" aria-label={title} ref={ref}
     onCancel={e=>{e.preventDefault();cancel()}}>
-    <h2>{title}</h2>
+    <div className="design-heading"><h2>{title}</h2>{action}</div>
     {children}
   </dialog>;
 }
@@ -23,7 +24,7 @@ function beginDrag(event:PointerEvent, from:number, move:(to:number)=>void) {
   if (rows.length<2) return;
   event.preventDefault();
   const id=event.pointerId;
-  const scroller=source.closest("dialog") ??
+  const scroller=source.closest<HTMLElement>(".composer-body,dialog") ??
     (window.matchMedia("(min-width:830px)").matches ? source.closest<HTMLElement>(".crafting-entry-pane") : null);
   const controller=new AbortController();
   const options={signal:controller.signal};
@@ -104,23 +105,25 @@ function beginDrag(event:PointerEvent, from:number, move:(to:number)=>void) {
 
 type RowProps<T> = {
   items:T[]; index:number; name:string; change:(items:T[])=>void;
-  children:ReactNode; duplicate?:()=>void; remove?:()=>void; className?:string;
+  expanded?:ReactNode; children:ReactNode; duplicate?:()=>void; remove?:()=>void; className?:string;
 };
 
-export function SortRow<T>({items,index,name,change,children,duplicate,remove,className=""}:RowProps<T>) {
+export function SortRow<T>({items,index,name,change,children,expanded,duplicate,remove,className=""}:RowProps<T>) {
   const group=useRef<HTMLDivElement>(null);
-  const focus=useRef<"up"|"down"|null>(null);
+  const focus=useRef<{direction:string;to:number}|null>(null);
   useLayoutEffect(()=>{
     if (!focus.current) return;
-    const target=group.current!.querySelector<HTMLButtonElement>("."+focus.current+":enabled") ??
-      group.current!.querySelector<HTMLButtonElement>("button:enabled");
+    const list=group.current?.closest("[data-sort-row]")?.parentElement;
+    const row=list?.querySelectorAll(":scope > [data-sort-row]")[focus.current.to];
+    const target=row?.querySelector<HTMLButtonElement>("."+focus.current.direction+":enabled") ??
+      row?.querySelector<HTMLButtonElement>(".sheet-layout-move button:enabled");
     target?.focus();
     focus.current=null;
-  },[index]);
+  },[items]);
   function move(to:number) {
     const ordered=[...items];
     ordered.splice(to,0,...ordered.splice(index,1));
-    focus.current=to<index?"up":"down";
+    focus.current={to,direction:to<index?"up":"down"};
     change(ordered);
   }
   return <div data-sort-row className={"design-row "+className}>
@@ -133,26 +136,30 @@ export function SortRow<T>({items,index,name,change,children,duplicate,remove,cl
       <button className="down" disabled={index===items.length-1} aria-label={"Move "+name+" down"} onClick={()=>move(index+1)}>↓</button>
       {remove && <button aria-label={"Remove "+name} onClick={remove}>×</button>}
     </div>}
+    {items.length===1 && remove && <button aria-label={"Remove "+name} onClick={remove}>×</button>}
+    {expanded}
   </div>;
 }
 
 type EditProps<T>={
   title:string; value:T; save:(next:T)=>void; cancel:()=>void; remove?:()=>void;
+  sample:(value:T)=>ReactNode;
   validate?:(value:T)=>string; children:(value:T,update:(next:T)=>void)=>ReactNode;
 };
 
-export function EditDialog<T>({title,value,save,cancel,remove,validate,children}:EditProps<T>) {
+export function EditDialog<T>({title,value,save,cancel,remove,validate,sample,children}:EditProps<T>) {
   const [steps,setSteps]=useState([value]);
   const current=steps[steps.length-1];
   const error=validate?.(current);
-  return <Dialog title={title} cancel={cancel}>
-    {children(current,next=>setSteps([...steps.slice(-50),next]))}
-    {error && <small role="alert">{error}</small>}
+  return <Dialog title={title} cancel={cancel}
+    action={<button disabled={steps.length===1} onClick={()=>setSteps(steps.slice(0,-1))}>Undo</button>}>
+    <div className="composer-body">{children(current,next=>setSteps([...steps.slice(-50),next]))}</div>
+    {sample(current)}
+    {error && <small>{error}</small>}
     <div className="dialog-actions">
       {remove && <button className="remove" onClick={remove}>Remove</button>}
-      <button disabled={steps.length===1} onClick={()=>setSteps(steps.slice(0,-1))}>Undo</button>
       <button onClick={cancel}>Cancel</button>
-      <button className="primary" disabled={!!error} onClick={()=>save(current)}>Save</button>
+      <button className="primary" disabled={!!error} onClick={()=>save(current)}>Apply</button>
     </div>
   </Dialog>;
 }

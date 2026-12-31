@@ -1,6 +1,6 @@
 # TUHSRPG Designer conventions
 
-Revision 2 · Approved · December 30, 2026 · Crafting, Earn Income and Game Summary
+Revision 3 · Approved · December 31, 2026 · Crafting, Earn Income and Game Summary
 
 Game Summary is the starting point. Keep the [shared app guide](TUHSRPG-UI.md) authoritative for the app shell and visual measurements. Each app’s OpenSpec owns its approved behavior.
 
@@ -26,7 +26,7 @@ Game Summary is the starting point. Keep the [shared app guide](TUHSRPG-UI.md) a
 - Near a scrolling edge, scroll the editor pane on wide screens or the page on narrow screens. Leave the independent preview pane alone.
 - A completed move takes one Undo and keeps focus on the moved row. Dropping in place, releasing outside the list, pressing Escape or losing the pointer cancels without changing the draft or Undo history.
 
-Try the reference preview in Crafting at `docs/previews/designer.html` with a mouse and touch. Check both directions, the first and last positions, edge scrolling, cancellation, Undo and the arrow alternative across the 829/830px breakpoint.
+Try the reference preview in Crafting at `docs/previews/designer-v3.html` with a mouse and touch. Check both directions, the first and last positions, edge scrolling, cancellation, Undo and the arrow alternative across the 829/830px breakpoint.
 
 ## Editor behavior
 
@@ -39,9 +39,19 @@ Try the reference preview in Crafting at `docs/previews/designer.html` with a mo
 | Save template | Save the named layout and stay in Designer. Keep the current selection. |
 | Save and use | Save, activate and return to the working mode. Remain in Designer if saving fails. |
 | Use once | Apply for this session without overwriting stored data. Offer only where temporary layouts are supported. |
+| New | Start a named, empty draft beside Duplicate. Leave the active template untouched. |
 | Duplicate | Start an editable copy with its own name. Preserve the original. |
 
 Never report a temporary layout as saved. Preserve the draft and display a useful error on storage failure.
+
+## Composing output
+
+- Follow the approved Crafting preview at `docs/previews/designer-v3.html` for output entry. Add line, Add column and Edit open one dialog. Start with **Choose field**. Suggest a line label or column header from the selection until the user edits or clears it. Keep existing labels. Separate these from individual field labels.
+- **+ Field** and **+ Text** add ordered parts. Text can replace the initial empty choice. Expand one part at a time with compact clickable summaries, Edit, grip, arrows and removal. Keep focus during typing and selection. Provide concise field help.
+- Collapse **Formatting** under each value. Offer Before, After and a separator belonging to the following part (Space, Comma, Pipe, Slash, Dash, None, Colon, Custom). Hide the entire missing part including its decorations. Skip leading separators. Preserve zero and intentional literal text.
+- Put display (Normal, Bold, Italic, Heading, Quote), blank line before and applicable visibility conditions under line formatting. Preserve existing special rows, private fields, sheet positions and sign rules.
+- Keep a live sample and reachable **Apply** and **Cancel** in the dialog. Include missing-value examples. Apply makes one undoable draft edit. Cancel and Escape leave the draft unchanged. Restore focus.
+- This revision defines interactions, independent of file versions. Read existing exports, backups and saved choices without silently rewriting them. Check equivalent output including spacing and punctuation. Game Summary retains distinct Form authoring and groups only compatible contiguous Message parts. Check GitHub templates against the loader before changing them.
 
 ## Intentional differences
 

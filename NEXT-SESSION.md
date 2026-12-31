@@ -1,3 +1,9 @@
+# Designer Revision 3 approved for 2.4.0 · December 31, 2026
+
+Robert approved the [prototype](docs/previews/designer-v3.html) including New beside Duplicate. The [guide](docs/TUHSRPG-DESIGNER.md) matches both other apps. Crafting now implements the shared dialogs in both outputs. See [verification](docs/verification/2026-12-31-designer-revision-three.md) and [active change](openspec/changes/designer-revision-three/tasks.md). Preserve the [preview notes](docs/verification/2026-12-31-designer-preview.md).
+
+Robert approved the 2.4.0 website update through a pull request. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
+
 # Expanded Designer fields shipped and archived - December 30, 2026
 
 Crafting 2.3.0 shipped through [PR #3](https://github.com/tuhs1985/pf2e-crafting/pull/3) at `2fd76de`. All three [tasks](openspec/changes/archive/2026-12-30-expand-designer-fields/tasks.md) are complete. See the [permanent requirements](openspec/specs/output-designer/spec.md) and [verification](docs/verification/2026-12-30-designer-fields.md). No active changes remain. Keep the entry under Unreleased until the next download milestone.

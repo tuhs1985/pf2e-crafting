@@ -4,6 +4,8 @@ Database updates and bug fixes increment the patch version. New features increme
 
 ## Unreleased
 
+- **2.4.0** Designer now starts empty templates with New and combines fields and text in Summary lines and Sheet cells. Preview missing client details, customize punctuation per value and apply each edit in one step. Existing layouts and character backups remain readable.
+
 - **2.3.0** Summary and Sheet now group 61 fields by topic. Choose Client name, Client Discord ID and Client Discord mention separately, plus 25 new fields for prices, days spent, materials, rolls, activity, ammunition and formulas. Existing default layouts and client fallback behavior are unchanged.
 
 - **2.2.0** Added Output Designer for custom Discord summaries and spreadsheet rows, including combined cells, sample previews, undo, per-character templates and portable layouts. Works with single orders and batches. Add and edit rows in dialogs, drag the six-dot grips or use arrows to reorder, and try a layout with Use once before saving.

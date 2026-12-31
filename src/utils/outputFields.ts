@@ -1,6 +1,6 @@
 import { calculateCraftingDC, minimumCostEstimate, normalizeMoney, summaryValues, getResultType, type CraftingInput } from "./crafting";
 import { safeCell, sheetCells } from "./sheetOutput";
-import { canNegate, columnFields, type SheetLayout, legacyKeys, type Field } from "./sheetLayout";
+import { composeParts, canNegate, columnFields, type SheetLayout, legacyKeys, type Field } from "./sheetLayout";
 
 export function captureOrder(input: CraftingInput, result = getResultType(input.craftingDC, input.craftingRoll, input.naturalRoll)) {
   const cells = sheetCells(input, result);
@@ -49,11 +49,11 @@ export function renderSheet(order: SubmittedOrder, layout: SheetLayout, headers 
   const columns = layout.filter(c=>c.enabled);
   const row = columns.map(column => {
     const fields = columnFields(column);
-    const value = fields.map(key => order.fields[key]).filter(Boolean).join(column.separator ?? ", ");
+    const value = column.parts ? composeParts(column.parts,", ",key=>order.fields[key]) : fields.map(key => order.fields[key]).filter(Boolean).join(column.separator ?? ", ");
     if (canNegate(column) && value && (column.negative || fields[0]==="dcAdjustment")) {
       return safeCell(column.negative ? -Number(value) : Number(value));
     }
-    return safeCell(value || (column.id === 10 && !column.fields ? "None" : ""));
+    return safeCell(value || (column.id === 10 && !column.parts && !column.fields ? "None" : ""));
   }).join("\t");
   return headers ? columns.map(c=>safeCell(c.label)).join("\t")+"\n"+row : row;
 }
