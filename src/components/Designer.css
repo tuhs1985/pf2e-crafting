@@ -205,3 +205,10 @@
   .layout-dialog[open]:has(.composer-body) { display:block; overflow:auto; }
   .composer-body { overflow:visible; }
 }
+
+
+.library-tools { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.library-tools label { display:flex; flex:1; align-items:center; gap:6px; font-size:.88rem; }
+.library-tools select { flex:1; min-width:7rem; }
+.library-tools small { flex-basis:100%; }
+@media(max-width:829px) { .library-tools select { min-height:34px; } }

@@ -38,7 +38,7 @@ export default function App() {
       <div className="inner-container">
         <div className="crafting-workspace">
           <WorkspaceHeader designing={!!sheets.tab} openDesigner={()=>sheets.setTab(output.mode)} closeDesigner={sheets.close}>
-            {sheets.tab && <TemplatePicker key={sheets.tab} editor={sheets[sheets.tab]} />}
+            {sheets.tab && <TemplatePicker key={sheets.tab+String(sheets.global)} editor={sheets.editors[sheets.tab]} />}
           </WorkspaceHeader>
           {sheets.tab && <Designer sheets={sheets} />}
           <section hidden={!!sheets.tab} className="crafting-entry-pane" aria-label="Crafting form">

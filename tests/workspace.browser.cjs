@@ -432,7 +432,7 @@ test('touch navigation, keyboard movement and guest templates preserve the form'
   await click('Duplicate');
   await page.getByLabel('New template name').fill('Portable');
   await click('Save and use');
-  await page.getByText(/Saved in this browser as a guest/).waitFor();
+  await page.getByText(/Saved to Global in this browser/).waitFor();
   await page.reload();
   await button('Designer').tap();
   assert.equal(await page.getByLabel('Summary template',{exact:true}).inputValue(),'Portable');
@@ -775,4 +775,141 @@ test('guest Sheet duplicate survives reload separately from saved characters and
   await click('Designer');
   await click('Sheet');
   assert.equal(await page.locator('.sheet-layout-column').count(),17);
+});
+
+test('global and private libraries retain independent choices and drafts for both formats',async t=>{
+  const {page,name,level,click,item,roll,date}=await workspace(t);
+  const scope=page.getByLabel('Template library',{exact:true});
+  const rows=page.locator('.design-list > .design-row');
+  const stored=()=>page.evaluate(()=>JSON.stringify(localStorage));
+  const profile=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pf2e-crafting.characters.v1')).characters[0]);
+  await name.fill('Ada');
+  await level.fill('5');
+  await click('Save');
+  await item.fill('Striking');
+  await date.fill('2026-11-01');
+  await roll.fill('20');
+  await click('Generate Summary');
+  const original=await profile();
+  for(const tab of ['Sheet','Summary']){
+    const picker=page.getByLabel(tab+' template',{exact:true}).first();
+    const add=tab==='Sheet'?'Add blank column':'Duplicate line 1';
+    await click('Designer');
+    await click(tab);
+    assert.equal(await scope.inputValue(),'character');
+    const count=await rows.count();
+    await click(add);
+    await scope.selectOption('global');
+    assert.equal(await rows.count(),count);
+    await click('Duplicate');
+    await page.getByLabel('New template name').fill('Shared');
+    await click(add);
+    await scope.selectOption('character');
+    assert.equal(await rows.count(),count+1);
+    await click('Undo');
+    await scope.selectOption('global');
+    assert.equal(await rows.count(),count+1);
+    await click('Save and use');
+    assert.deepEqual(await profile(),original);
+    await click(tab==='Sheet'?'Sheet row':'Summary');
+    assert.match(await page.locator('.output-section select option:checked').innerText(),/Global.*Shared/);
+    await click('Load');
+    await click('Load character');
+    await click('Designer');
+    await click(tab);
+    assert.equal(await picker.inputValue(),'Default');
+    await scope.selectOption('global');
+    assert.equal(await picker.inputValue(),'Shared');
+    const before=await stored();
+    await click('Copy to character');
+    assert.equal(await scope.inputValue(),'character');
+    assert.equal(await stored(),before);
+    await page.getByLabel('New template name').fill('Shared');
+    await click('Save and use');
+    await click('Designer');
+    await click(tab);
+    await scope.selectOption('global');
+    await click('Copy to character');
+    assert.notEqual(await page.getByLabel('New template name').inputValue(),'Shared');
+    await click('Cancel');
+    await scope.selectOption('global');
+    page.once('dialog',d=>d.accept());
+    await click('Delete');
+    const after=await stored();
+    await click('Use once');
+    assert.equal(await stored(),after);
+    await click('Load');
+    await click('Load character');
+    await click('Designer');
+    await click(tab);
+    assert.equal(await picker.inputValue(),'Shared');
+    assert.equal(await rows.count(),count+1);
+    await click('Crafting');
+    Object.assign(original,await profile());
+  }
+});
+
+test('2.5.1 browser storage and legacy character layouts open unchanged at every library width',async t=>{
+  const {page,click,name,level}=await workspace(t);
+  const old=Array.from({length:11},(_,id)=>({id,label:'Legacy '+id,enabled:true}));
+  const fixture={
+    'pf2e-crafting.guest.sheet.v1':JSON.stringify({active:'Old guest',templates:[
+      {name:'Default',layout:old},{name:'Old guest',layout:[{id:'custom-1',label:'Date',enabled:true,parts:[{field:'date',label:''}]}]}]}),
+    'pf2e-crafting.characters.v1':JSON.stringify({version:1,characters:[{name:'Ada',level:4,proficiency:'trained',sheetLayout:old}]}),
+  };
+  await page.evaluate(data=>{for(const [key,value] of Object.entries(data)) localStorage.setItem(key,value)},fixture);
+  await page.reload();
+  await click('Load');
+  await click('Load character');
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await page.locator('.sheet-layout-column .row-title').first().innerText(),'Legacy 0');
+  const scope=page.getByLabel('Template library');
+  await scope.selectOption('global');
+  assert.equal(await page.getByLabel('Sheet template',{exact:true}).inputValue(),'Old guest');
+  for(const width of [320,375,829,830,930]){
+    await page.setViewportSize({width,height:700});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.ok(await page.locator('.library-tools').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  }
+  await click('Use once');
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),fixture);
+  await name.fill('New character');
+  await level.fill('5');
+  await click('Save');
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await scope.inputValue(),'character');
+  assert.equal(await page.getByLabel('Sheet template',{exact:true}).inputValue(),'Old guest');
+  assert.equal(await page.locator('.sheet-layout-column').count(),1);
+});
+
+test('full or damaged libraries and conflicting saves protect data and still allow temporary use',async t=>{
+  const {page,click}=await workspace(t);
+  await page.evaluate(()=>{
+    const templates=Array.from({length:10},(_,i)=>({name:i?'Layout '+i:'Default',layout:[{id:'blank-1',label:'',enabled:true}]}));
+    localStorage.setItem('pf2e-crafting.characters.v1',JSON.stringify({version:3,kind:'crafting-characters',
+      characters:[{name:'Ada',level:4,proficiency:'trained',sheetTemplates:templates,activeSheetTemplate:'Default'}]}));
+    localStorage.setItem('pf2e-crafting.guest.summary.v1','broken');
+  });
+  await page.reload();
+  await click('Load');
+  await click('Load character');
+  await click('Designer');
+  await page.getByLabel('Template library').selectOption('global');
+  await page.getByText(/could not be read/).waitFor();
+  await click('Save template');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pf2e-crafting.guest.summary.v1')),'broken');
+  await click('Sheet');
+  assert.ok(await page.getByRole('button',{name:'Copy to character'}).isDisabled());
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Unwritten');
+  await page.evaluate(()=>localStorage.setItem('pf2e-crafting.guest.sheet.v1',JSON.stringify({active:'Default',
+    templates:[{name:'Default',layout:[{id:'blank-1',enabled:true,label:''}]}]})));
+  const before=await page.evaluate(()=>({...localStorage}));
+  await click('Save and use');
+  await page.getByText(/changed in another tab/).waitFor();
+  assert.equal(await page.getByLabel('New template name').inputValue(),'Unwritten');
+  await click('Use once');
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),before);
 });

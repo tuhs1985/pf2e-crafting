@@ -1,3 +1,7 @@
+# Global template library · December 31, 2026
+
+Robert approved the 2.6.0 website update. [OpenSpec](openspec/changes/global-template-library/tasks.md) and [verification](docs/verification/2026-12-31-global-template-library.md). Global reuses 2.5.1 guest keys and Character uses existing profiles. No migration required. Keep both active changes until archive approval. The 2.5.0 standalone download remains unchanged.
+
 # Guest template save fix · December 31, 2026
 
 Version 2.5.0 was tagged and published from bcb7ef0. The published download passed 16 offline checks. Robert approved the guest persistence fix for website patch 2.5.1. See [verification](docs/verification/2026-12-31-guest-templates.md). Do not replace the published 2.5.0 download.

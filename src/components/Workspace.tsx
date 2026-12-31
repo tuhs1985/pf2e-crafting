@@ -163,7 +163,9 @@ export function WorkspaceHeader({designing,openDesigner,closeDesigner,children}:
                 <li>Line formatting controls headings, emphasis and spacing. Show when filters by activity or outcome. Markdown shows the exact copy text.</li>
                 <li>Sheet controls spreadsheet columns. Combine fields in a cell with a separator. Missing fields drop out. Only single numeric fields offer Negative.</li>
                 <li>New starts empty. Duplicate copies your draft. Save template keeps the current selection. Save and use activates the layout and returns to Crafting. Use once leaves saved layouts unchanged.</li>
-                <li>Guest templates stay in this browser. A new character gets a copy. Each has room for ten templates per output. Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
+                <li>Global templates stay in this browser. New characters get independent copies. Each library holds ten templates per output.</li>
+                <li>With a character loaded, choose Global to browse shared templates. Save and use changes the global choice for this browser and applies it to this session. Copy to character starts a separate draft.</li>
+                <li>Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
               </ul>
             </details>
             <details className="instruction-section">
