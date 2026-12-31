@@ -96,9 +96,11 @@ Summary and Sheet offer 61 fields grouped by topic. **Base cost** is for one ite
 
 Open **Designer** below Show Instructions, even before generating. Choose a sample and outcome to preview changes. Samples never replace your order or copy themselves. On phones use **Preview ↓** and **↑ Editor**. From 830 CSS pixels the editor and preview scroll independently.
 
-- **Summary** arranges Discord lines. Click **+ Add field** to open the dialog. Choose a field or change **Line type** to Heading, Text, Divider or Blank. Use **+ Field** to combine values on one line. Filter by activity or outcome. **Preview** approximates formatting, **Markdown** shows the copy text and **Plain text** omits the added styling.
+- **Summary** arranges Discord lines. Click **+ Add line** and choose a field. Under **Line formatting**, change **Line type** to Heading, Text, Divider or Blank. Use **+ Field** to combine values on one line. Filter by activity or outcome. **Preview** approximates formatting, **Markdown** shows the copy text and **Plain text** omits the added styling.
+- Use **+ Field** and **+ Text** to mix values and fixed text. The suggested line label or header follows the first field until you edit or clear it. Expand **Formatting** on the second or later part to choose its separator. Use **Before** and **After** for punctuation that disappears with a missing value. Literal text always prints.
+- For example, choose **Client name**, change the line label to **Client**, then add **Client Discord mention** with a space separator, `(` before and `)` after. Switch the live example to **Name only** to check that the parentheses disappear.
 - **Sheet** edits spreadsheet columns. Use **+ Field** to combine values in one cell. For example, item name, client and status joined by a comma produce `Striking, Success` when the client is missing. Combined cells are text.
-- Select a row name or **Edit** to open its dialog. Save applies the row to the draft. Cancel or Escape discards the row edits. Checkboxes show or hide rows. Drag the six dots or use the arrows to reorder rows and combined fields. **Undo** reverses up to 50 edits per draft, including **Reset layout**. Choose **Crafting** to return to the order. Changing the selected layout reformats the submitted order or saved batch without copying it again.
+- Select a row name or **Edit** to open its dialog. **Apply** adds the row edits to the draft. Cancel or Escape discards the row edits. Checkboxes show or hide rows. Drag the six dots or use the arrows to reorder rows and combined fields. **Undo** reverses up to 50 edits per draft, including **Reset layout**. Choose **Crafting** to return to the order. Changing the selected layout reformats the submitted order or saved batch without copying it again.
 
 ## Spreadsheet output and templates
 
@@ -115,11 +117,11 @@ Discord roll link, Cost (after reduction), Crafting fee, and Total charged start
 
 ### Named templates
 
-Each character can store up to ten templates per output, including Default. **Duplicate** copies the draft. **Save template** stores edits without switching the active template. **Save and use** also selects it and returns to Crafting. **Use once** applies a temporary layout without overwriting saved templates. Save a character to keep session layouts. Default can be edited and reset, and cannot be deleted.
+Each character can store up to ten templates per output, including Default. **New** starts empty. **Duplicate** copies the draft. Give either draft a unique name before saving. **Save template** stores edits without switching the active template. **Save and use** also selects it and returns to Crafting. **Use once** applies a temporary layout without overwriting saved templates. Save a character to keep session layouts. Default can be edited and reset, and cannot be deleted.
 
 Character backups include all templates and the active selection. Older single-layout saves load as Default. Under **Files**, **Export layout** downloads the current layout alone. **Import layout** previews one for review before saving it to the character.
 
-Imported files are validated as data. Text containing tabs/newlines is flattened for sheet cells, and formula-looking text is escaped before copying. Keep older backups if you use older standalone builds. Extended layouts and backups use version 2. Legacy files remain readable.
+Imported files are validated as data. Text containing tabs/newlines is flattened for sheet cells, and formula-looking text is escaped before copying. Keep older backups if you use older standalone builds. Layouts and backups that need the new formatting use file version 3. Existing version 1 and 2 files remain readable. Older builds may reject newer files.
 
 ## Development and equipment updates
 

@@ -302,3 +302,45 @@ test('custom text cannot ping and supported mentions and Discord links stay inta
   assert.equal(d.renderSummary(order,[heading]),'');
   assert.equal(d.renderSummary(batch.captureOrder(input,'Failure'),[heading]),'## Loss\n');
 });
+test('revision 3 preserves legacy files, optional decorations, literal safety and custom-only sheets',()=>{
+  const d=load('summaryLayout'), out=load('outputFields'), profiles=load('characterProfiles');
+  const parts=[{field:'clientName',label:''},{field:'clientMention',label:'',before:'(',after:')',separator:' '},
+    {field:'text',label:'',literal:'@everyone',separator:' / '},{field:'dcAdjustment',label:'',separator:': '}];
+  const lines=[{...d.defaultSummary()[0],caption:'Who',parts,display:'Quote',gap:true}];
+  const cols=[{id:'custom-1',enabled:true,label:'Who',parts},{id:'blank-1',enabled:true,label:''}];
+  const o=out.captureOrder(input,'Success');
+  assert.equal(d.renderSummary(o,d.parseSummary(d.serializeSummary(lines))),'\n> **Who:** Alice / @\u200beveryone: 0\n');
+  assert.equal(out.renderSheet(o,layout.parseSheetLayout(layout.serializeSheetLayout(cols))),'Alice / @everyone: 0\t');
+  const empty=out.captureOrder({...input,clientName:''},'Success');
+  assert.equal(out.renderSheet(empty,cols),"'@everyone: 0\t");
+  const profile={name:'Test',level:1,proficiency:'trained',sheetLayout:cols,summaryTemplates:[{name:'Default',layout:lines}],activeSummaryTemplate:'Default'};
+  assert.equal(profiles.parseProfiles(profiles.serializeProfiles([profile]))[0].sheetLayout[0].parts[2].literal,'@everyone');
+  assert.throws(()=>layout.validateSheetLayout([{...cols[0],negative:true}]));
+  assert.throws(()=>d.validateSummary([{...lines[0],parts:[{field:'text',label:'',literal:'bad\ntext'}]}]));
+  assert.equal(d.renderSummary(o,d.parseSummary(JSON.stringify({version:2,kind:'summary',lines:d.defaultSummary()}))),d.renderSummary(o,d.defaultSummary()));
+});
+
+
+test('legacy custom backup keeps selections, conditional formatting, order, signs and missing-client fallback',()=>{
+  const d=load('summaryLayout'), out=load('outputFields'), p=load('characterProfiles');
+  const columns=layout.defaultSheetLayout();
+  columns.unshift({id:'custom-1',label:'Joined',fields:['character','clientName','item'],separator:' + ',enabled:true});
+  columns.push({id:'blank-1',label:'',enabled:true});
+  columns[6].negative=true;
+  const lines=[{...d.defaultSummary()[3],when:'Success',bold:true,italic:true,separator:' / '}];
+  const old={name:'Ada',level:3,proficiency:'trained',activeSheetTemplate:'Ledger',activeSummaryTemplate:'Commission',
+    sheetTemplates:[{name:'Default',layout:layout.defaultSheetLayout()},{name:'Ledger',layout:columns}],
+    summaryTemplates:[{name:'Default',layout:d.defaultSummary()},{name:'Commission',layout:lines}]};
+  const file=JSON.stringify({version:2,kind:'crafting-characters',characters:[old]});
+  const [profile]=p.parseProfiles(p.serializeProfiles(p.parseProfiles(file)));
+  assert.equal(profile.activeSheetTemplate,'Ledger');
+  assert.equal(profile.activeSummaryTemplate,'Commission');
+  const o=out.captureOrder({...input,clientName:''},'Success');
+  assert.equal(d.renderSummary(o,profile.summaryTemplates[1].layout),'_****Item Level:** 4 / **DC:** 19**_\n');
+  const row=out.renderSheet(o,profile.sheetTemplates[1].layout);
+  assert.equal(row.split('\t')[0],'Kosta + Striking');
+  assert.equal(row.split('\t')[6],'-4');
+  assert.ok(row.endsWith('\tNone\t'));
+  assert.equal(out.renderSheet(o,layout.parseSheetLayout(JSON.stringify({version:2,kind:'sheet',columns}))),row);
+  assert.equal(out.renderSheet(o,layout.parseSheetLayout(JSON.stringify({version:1,columns:layout.defaultSheetLayout().slice(0,11)}))),out.renderSheet(o,layout.defaultSheetLayout()));
+});

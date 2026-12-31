@@ -158,10 +158,11 @@ export function WorkspaceHeader({designing,openDesigner,closeDesigner,children}:
               <summary>Output Designer</summary>
               <ul>
                 <li>Choose Designer below Show Instructions. Sample orders let you try different outcomes without touching your order or clipboard.</li>
-                <li>Select a row name or Edit. Save applies the row to your draft. Drag the dots or use the arrows to reorder. Checkboxes control visibility.</li>
-                <li>In Summary, choose + Add field. Line type also offers headings, text, dividers and blanks. Use + Field inside the dialog to join values. Markdown shows the exact copy text.</li>
+                <li>Select a row name or Edit. Apply adds the row edits to your draft. Drag the dots or use the arrows to reorder. Checkboxes control visibility.</li>
+                <li>Choose + Add line or + Add column. Combine values with + Field and + Text. Formatting lets you add separators and punctuation that disappear with missing fields.</li>
+                <li>Line formatting controls headings, emphasis and spacing. Show when filters by activity or outcome. Markdown shows the exact copy text.</li>
                 <li>Sheet controls spreadsheet columns. Combine fields in a cell with a separator. Missing fields drop out. Only single numeric fields offer Negative.</li>
-                <li>Duplicate copies your draft. Save template keeps the current selection. Save and use activates the layout and returns to Crafting. Use once leaves saved layouts unchanged.</li>
+                <li>New starts empty. Duplicate copies your draft. Save template keeps the current selection. Save and use activates the layout and returns to Crafting. Use once leaves saved layouts unchanged.</li>
                 <li>Save your character to keep up to ten templates per output. Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
               </ul>
             </details>

@@ -3,6 +3,7 @@ import type { SheetTemplates } from "../hooks/useSheetTemplates";
 import { captureOrder, renderSheet } from "../utils/outputFields";
 import { renderSummary } from "../utils/summaryLayout";
 import type { CraftingInput, ResultType } from "../utils/crafting";
+import { Formatted } from "./RowSample";
 import SheetEditor from "./SheetEditor";
 import SummaryEditor from "./SummaryEditor";
 import { Dialog } from "./DesignerControls";
@@ -53,29 +54,15 @@ function TemplateTools({editor}:{editor:Editor}) {
   return <>
     <div className="sheet-template-row">
       <small>In use: {editor.temporary ? "Temporary layout" : collection.active}</small>
+      <button disabled={newName!==null || collection.templates.length>=10} onClick={editor.startNew}>New</button>
       <button disabled={newName!==null || collection.templates.length>=10} onClick={()=>setNewName("")}>Duplicate</button>
       <button disabled={editing==="Default" || newName!==null} onClick={editor.remove}>Delete</button>
     </div>
     {newName!==null && <div className="sheet-template-new">
-      <label>New template name<input maxLength={50} value={newName} onChange={e=>setNewName(e.target.value)}/></label>
-      <button onClick={()=>setNewName(null)}>Cancel</button>
+      <label>New template name<input autoFocus maxLength={50} value={newName} onChange={e=>setNewName(e.target.value)}/></label>
+      <button onClick={editor.cancelName}>Cancel</button>
     </div>}
   </>;
-}
-
-// A local approximation of the supported styles. Never interpret pasted HTML.
-function Formatted({source}:{source:string}) {
-  return <div className="formatted-summary">{source.split("\n").map((raw,i)=>{
-    const heading=raw.startsWith("## ");
-    let line=heading?raw.slice(3):raw;
-    const italic=line.startsWith("_") && line.endsWith("_");
-    if(italic) line=line.slice(1,-1);
-    const bold=line.startsWith("**") && line.endsWith("**");
-    if(bold) line=line.slice(2,-2);
-    return <div key={i} style={{fontWeight:bold||heading?700:400,fontSize:heading?"1.25em":undefined,fontStyle:italic?"italic":undefined}}>
-      {line.split("**").map((part,j)=>j%2?<strong key={j}>{part}</strong>:part.replace(/\\(.)/g,"$1"))}
-    </div>;
-  })}</div>;
 }
 
 export default function Designer({sheets}:{sheets:SheetTemplates}) {
@@ -84,7 +71,8 @@ export default function Designer({sheets}:{sheets:SheetTemplates}) {
   const [sample,setSample]=useState("Crafting");
   const [result,setResult]=useState<ResultType>("Success");
   const [view,setView]=useState("Preview");
-  const order=captureOrder({...example,...examples[sample],craftingRoll:rolls[result]},result);
+  const input={...example,...examples[sample],craftingRoll:rolls[result]};
+  const order=captureOrder(input,result);
   const source=renderSummary(order,summary.draft,view==="Plain text");
   const cells=renderSheet(order,sheet.draft).split("\t");
   const start=useRef<HTMLElement>(null);
@@ -112,8 +100,7 @@ export default function Designer({sheets}:{sheets:SheetTemplates}) {
           <button aria-pressed={tab==="summary"} onClick={()=>setTab("summary")}>Summary</button>
           <button aria-pressed={tab==="sheet"} onClick={()=>setTab("sheet")}>Sheet</button>
         </div>
-        <datalist id="separators">{[", "," | "," / "," - "," "].map(s=><option key={s} value={s}/>)}</datalist>
-        {tab==="summary"?<SummaryEditor summary={summary}/>:<SheetEditor sheet={sheet}/>}
+        {tab==="summary"?<SummaryEditor summary={summary} input={input}/>:<SheetEditor sheet={sheet} input={input}/>}
         <div className="template-actions">
           {editor.notice && <p role="status">{editor.notice}</p>}
           <div className="design-heading">

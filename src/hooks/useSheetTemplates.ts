@@ -7,7 +7,7 @@ import { defaultSummary, parseSummary, serializeSummary, validateSummary } from 
 
 type Collection<T> = { active:string; templates:{name:string;layout:T}[] };
 type Format<T> = {
-  title:string; defaults:()=>T; validate:(value:unknown)=>T;
+  title:string; empty:()=>T; defaults:()=>T; validate:(value:unknown)=>T;
   parse:(text:string)=>T; serialize:(layout:T)=>string;
   read:(p?:CharacterProfile)=>Collection<T>;
   settings:(collection:Collection<T>)=>Partial<CharacterProfile>;
@@ -16,14 +16,14 @@ function selected<T>(c:Collection<T>, name=c.active) {
   return c.templates.find(t=>t.name===name)!.layout;
 }
 const sheetFormat: Format<ReturnType<typeof defaultSheetLayout>> = {
-  title:"Sheet", defaults:defaultSheetLayout, validate:validateSheetLayout,
+  title:"Sheet", empty:()=>[], defaults:defaultSheetLayout, validate:validateSheetLayout,
   parse:parseSheetLayout, serialize:serializeSheetLayout,
   read:p=>({active:p?.activeSheetTemplate ?? "Default",
     templates:p?.sheetTemplates ?? [{name:"Default",layout:p?.sheetLayout ?? defaultSheetLayout()}]}),
   settings:c=>({sheetTemplates:c.templates, activeSheetTemplate:c.active, sheetLayout:selected(c)}),
 };
 const summaryFormat: Format<ReturnType<typeof defaultSummary>> = {
-  title:"Summary", defaults:defaultSummary, validate:validateSummary,
+  title:"Summary", empty:()=>[], defaults:defaultSummary, validate:validateSummary,
   parse:parseSummary, serialize:serializeSummary,
   read:p=>({active:p?.activeSummaryTemplate ?? "Default",
     templates:p?.summaryTemplates ?? [{name:"Default",layout:defaultSummary()}]}),
@@ -37,13 +37,14 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
   const [editing,setEditing] = useState(collection.active);
   const [draft,setDraft] = useState(()=>selected(collection));
   const [history,setHistory] = useState<T[]>([]);
+  const [fresh,setFresh]=useState(false);
   const [newName,setNewName] = useState<string|null>(null);
   const [notice,tell] = useInteractionNotice();
   const dirty = newName !== null || JSON.stringify(draft)!==JSON.stringify(selected(collection,editing));
   const confirmDiscard = () => !dirty || window.confirm("Discard unsaved "+format.title+" changes?");
   function open(c:Collection<T>,name=c.active) {
     setCollection(c); setEditing(name); setDraft(selected(c,name));
-    setNewName(null); setHistory([]); tell("");
+    setFresh(false); setNewName(null); setHistory([]); tell("");
   }
   function load(profile:CharacterProfile) {
     setTemporary(null);
@@ -98,6 +99,15 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
       else open(collection,name);
     } catch(e) { fail(e); }
   }
+  function startNew() {
+    if(!confirmDiscard()) return;
+    setDraft(format.empty()); setHistory([]); setNewName(""); setFresh(true); tell("");
+  }
+  function cancelName() {
+    if(fresh) {
+      if(!history.length || window.confirm("Discard this new template?")) open(collection,editing);
+    } else setNewName(null);
+  }
   function remove() {
     if (editing==="Default" || !confirmDiscard() || !window.confirm("Delete "+editing+"?")) return;
     const active = collection.active===editing ? "Default" : collection.active;
@@ -121,7 +131,7 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
     catch(e) { fail(e); }
   }
   return {title:format.title, collection, savedLayout:selected(collection), layout:temporary ?? selected(collection),
-    temporary, useOnce, editing, newName, setNewName, change,
+    temporary, useOnce, startNew, cancelName, editing, newName, setNewName, change,
     undo, canUndo:!!history.length, dirty, draft, select, save, remove, notice, importFile, exportFile,
     reset:()=>change(format.defaults()), close:()=>open(collection), load};
 }

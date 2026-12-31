@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { fieldLabels, moneyFields, type Field } from "../utils/sheetLayout";
+import { useLayoutEffect, useRef, useState } from "react";
+import { partName, fieldLabels, moneyFields, type Field } from "../utils/sheetLayout";
 import type { Part } from "../utils/summaryLayout";
 import { SortRow } from "./DesignerControls";
 
@@ -77,44 +77,94 @@ const help: Record<Field,[string,string]> = {
   stone:["Runestone purchase on failure. Blank otherwise.","3 gp purchased"],
 };
 
-export default function LayoutFields({parts,change,separator,join,labels=false}:{
-  parts: Part[]; change:(parts:Part[])=>void; separator:string; join:(value:string)=>void; labels?:boolean
+const separators=[" ",", "," | "," / "," — ","",": "];
+const names=["Space","Comma (,)","Pipe (|)","Slash (/)","Dash (—)","None","Colon (:)","Custom"];
+
+function Formatting({p,index,labels,separator,patch}:{
+  p:Part; index:number; labels:boolean; separator:string; patch:(v:Partial<Part>)=>void
 }) {
-  const keys=Object.keys(fieldLabels) as Field[];
-  const available=keys.filter(key=>!parts.some(p=>p.field===key));
-  const pendingFocus=useRef<Field|null>(null);
-  const patch=(i:number,updates:Partial<Part>)=>change(parts.map((p,j)=>i===j ? {...p,...updates}:p));
-  return <div className="layout-fields">
-    {parts.map(({field,label},i)=><SortRow key={field} items={parts} index={i} name={fieldLabels[field]+" field"}
-      change={change} remove={()=>change(parts.filter((_,j)=>i!==j))}>
-      <div className="field-config">
-        <label>Field
-          <select aria-label={"Field "+(i+1)} value={field} onChange={e=>patch(i,{field:e.target.value as Field})}
-            ref={node=>{
-              if (node && pendingFocus.current===field) {
-                pendingFocus.current=null;
-                node.focus();
-              }
-            }}>
-            {Object.entries(groups).map(([group,fields])=><optgroup key={group} label={group}>
-              {fields.map(key=><option key={key} value={key} disabled={key!==field && !available.includes(key)}>{fieldLabels[key]}</option>)}
-            </optgroup>)}
-          </select>
-        </label>
-        <small>{help[field][0]} Example: {help[field][1]}{labels && moneyFields.includes(field)?" gp":""}</small>
-        {labels && <label>Label
-          <input aria-label={"Label for "+fieldLabels[field]} value={label} maxLength={60}
-            placeholder="Leave empty to hide" onChange={e=>patch(i,{label:e.target.value})}/>
-        </label>}
-      </div>
-    </SortRow>)}
-    <div className="field-choice">
-      {parts.length<8 && available.length>0 && <button type="button" onClick={()=>{
-        pendingFocus.current=available[0];
-        change([...parts,{field:available[0],label:""}]);
-      }}>+ Field</button>}
-      {parts.length>1 && <label>Separator<input placeholder="No separator" value={separator}
-        list="separators" maxLength={30} onChange={e=>join(e.target.value)}/></label>}
+  const [custom,setCustom]=useState(false);
+  const sep=p.separator??separator;
+  const choice=custom||!separators.includes(sep)?7:separators.indexOf(sep);
+  return <details>
+    <summary>Formatting</summary>
+    {index>0 && <>
+      <label>Separator<select value={choice} onChange={e=>{
+        const i=Number(e.target.value);
+        setCustom(i===7); patch({separator:separators[i]??""});
+      }}>{names.map((n,i)=><option key={n} value={i}>{n}</option>)}</select></label>
+      {choice===7 && <label>Custom separator<input maxLength={30} value={sep} onChange={e=>patch({separator:e.target.value})}/></label>}
+    </>}
+    {labels && p.field!=="text" && <label>Field label<input maxLength={60} placeholder="Optional"
+      value={p.label} onChange={e=>patch({label:e.target.value})}/></label>}
+    <div className="affixes">
+      <label>Before<input placeholder="e.g. (" maxLength={60} value={p.before??""} onChange={e=>patch({before:e.target.value})}/></label>
+      <label>After<input placeholder="e.g. )" maxLength={60} value={p.after??""} onChange={e=>patch({after:e.target.value})}/></label>
     </div>
-  </div>;
+    <small>Before and After appear only with this value. Separators appear between values.</small>
+  </details>;
+}
+
+export default function LayoutFields({parts,change,separator,labels=false,caption,adding}:{
+  parts:Part[]; change:(parts:Part[],caption:string)=>void; separator:string; labels?:boolean; caption:string; adding:boolean
+}) {
+  const [automatic,setAutomatic]=useState(adding);
+  const [active,setActive]=useState(0);
+  const pending=useRef(false);
+  const container=useRef<HTMLDivElement>(null);
+  const current=Math.min(active,parts.length-1);
+  useLayoutEffect(()=>{
+    if(pending.current) {
+      container.current?.querySelector<HTMLElement>(".choice")?.focus();
+      pending.current=false;
+    }
+  });
+  function add(field:""|"text") {
+    const previous=parts.length===1 && !parts[0].field?[]:parts;
+    pending.current=true;
+    setActive(previous.length);
+    change([...previous,{field,label:"",separator:labels?" ":", "}],caption);
+  }
+  return <>
+    <label className="sheet-layout-name">{labels?"Line label":"Column header"}
+      <input value={caption} maxLength={60} placeholder="Optional" onChange={e=>{
+        setAutomatic(false); change(parts,e.target.value);
+      }}/>
+    </label>
+    <div className="layout-fields" ref={container}>
+      {parts.map((p,i)=>{
+        const open=current===i;
+        const field=p.field;
+        function patch(v:Partial<Part>) {
+          const suggested=automatic && !i && v.field && v.field!=="text"?fieldLabels[v.field]:caption;
+          change(parts.map((x,j)=>i===j?{...x,...v}:x),suggested);
+        }
+        function expand(){pending.current=true;setActive(i)}
+        return <SortRow key={i} className={"part-row"+(open?" open":"")} items={parts} index={i} name={"part "+(i+1)}
+          change={next=>{setActive(next.indexOf(parts[current]));change(next,caption)}}
+          remove={parts.length>1?()=>{setActive(i<current?current-1:current);change(parts.filter((_,j)=>i!==j),caption)}:undefined}
+          expanded={open && <div className="field-config">
+            {field==="text"?<label>Text<input className="choice" maxLength={200} value={p.literal??""}
+              placeholder="Enter text" onChange={e=>patch({literal:e.target.value})}/></label>:<>
+              <label>Field<select className="choice" aria-label={"Field "+(i+1)} value={field}
+                onChange={e=>patch({field:e.target.value as Field})}>
+                <option value="" disabled>Choose field</option>
+                {Object.entries(groups).map(([group,keys])=><optgroup key={group} label={group}>
+                  {keys.map(key=><option key={key} value={key} disabled={parts.some((other,j)=>i!==j && other.field===key)}>{fieldLabels[key]}</option>)}
+                </optgroup>)}
+              </select></label>
+              <small>{field?help[field][0]+" Example: "+help[field][1]+(labels&&moneyFields.includes(field)?" gp":""):"Select a field to see a sample."}</small>
+            </>}
+            <Formatting {...{p,index:i,labels,separator,patch}}/>
+          </div>}>
+          <button className="row-title" aria-expanded={open} onClick={expand}>{i+1}. {partName(p)}</button>
+          {!open && <button aria-label={"Edit part "+(i+1)} onClick={expand}>Edit</button>}
+        </SortRow>;
+      })}
+    </div>
+    <div className="field-choice">
+      <button disabled={parts.length>=8 || parts.some(p=>!p.field)} onClick={()=>add("")}>+ Field</button>
+      <button disabled={parts.length>=8} onClick={()=>add("text")}>+ Text</button>
+    </div>
+  </>;
 }

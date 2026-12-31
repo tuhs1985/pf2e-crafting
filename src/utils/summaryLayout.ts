@@ -1,10 +1,11 @@
-import { isField, moneyFields, validText, type Field } from "./sheetLayout";
+import { composeParts, validateParts, type Part, moneyFields, validText, type Field } from "./sheetLayout";
 import type { SubmittedOrder } from "./outputFields";
 
 export const visibility = ["Always","Crafting","Upgrade","Transfer","Success","Critical Success","Failure","Critical Failure"] as const;
 export const kinds = ["Fields","Heading","Text","Divider","Blank"] as const;
-export type Part = { field: Field; label: string };
+export type { Part } from "./sheetLayout";
 export type Line = {
+  caption?:string; gap?:boolean; display?:"Heading"|"Quote";
   id: number; kind: typeof kinds[number]; enabled: boolean; when: typeof visibility[number];
   parts: Part[]; separator: string; text: string; bold: boolean; italic: boolean;
 };
@@ -34,12 +35,21 @@ export function validateSummary(value: unknown): SummaryLayout {
       [line.bold,line.italic,line.enabled].some(v=>typeof v !== "boolean")) throw fail();
     ids.add(line.id);
     const {id,kind,enabled,when,separator,text,bold,italic} = line;
-    const parts = line.parts.map(part => {
-      if (!part || !isField(part.field) || !validText(part.label,60)) throw fail();
-      return {field:part.field,label:part.label};
-    });
-    if (new Set(parts.map(p=>p.field)).size !== parts.length) throw fail();
-    return {id,kind,enabled,when,parts,separator,text,bold,italic};
+    const parts=validateParts(line.parts);
+    const clean:Line={id,kind,enabled,when,parts,separator,text,bold,italic};
+    if (line.caption!==undefined) {
+      if(!validText(line.caption,60)) throw fail();
+      clean.caption=line.caption;
+    }
+    if(line.gap!==undefined) {
+      if(typeof line.gap!=="boolean") throw fail();
+      clean.gap=line.gap;
+    }
+    if(line.display!==undefined) {
+      if(line.display!=="Heading" && line.display!=="Quote") throw fail();
+      clean.display=line.display;
+    }
+    return clean;
   });
   if (!lines.some(l=>l.enabled && (l.kind==="Fields" || (["Heading","Text"].includes(l.kind) && l.text.trim()))))
     throw new Error("Show at least one field or text line.");
@@ -49,11 +59,15 @@ export function validateSummary(value: unknown): SummaryLayout {
 export function parseSummary(text: string) {
   if (text.length > 100000) throw new Error("Layout too large.");
   const data = JSON.parse(text);
-  if (data?.version !== 2 || data.kind !== "summary") throw new Error("Choose a summary layout.");
-  return validateSummary(data.lines);
+  if (![2,3].includes(data?.version) || data.kind !== "summary") throw new Error("Choose a summary layout.");
+  const lines=validateSummary(data.lines);
+  if(data.version===2 && extendedSummary(lines)) throw new Error("Unsupported summary version.");
+  return lines;
 }
+export const extendedSummary=(lines:SummaryLayout)=>lines.some(l=>l.caption!==undefined || l.gap!==undefined || l.display ||
+  l.parts.some(p=>p.field==="text" || p.separator!==undefined || p.before!==undefined || p.after!==undefined));
 export function serializeSummary(lines: SummaryLayout) {
-  return JSON.stringify({version:2,kind:"summary",lines:validateSummary(lines)});
+  return JSON.stringify({version:extendedSummary(lines)?3:2,kind:"summary",lines:validateSummary(lines)});
 }
 
 const inert = (s: string) => s.replace(/@/g,"@\u200b");
@@ -70,7 +84,8 @@ export function renderSummary(order: SubmittedOrder, layout: SummaryLayout, plai
     if (line.kind === "Divider") content = "────────";
     if (line.kind === "Heading" && content && !plain) content = "## " + content;
     if (line.kind === "Fields") {
-      content = line.parts.map(({field,label}) => {
+      const label=(s:string)=>plain?s+": ":"**"+text(s)+":** ";
+      content = composeParts(line.parts,line.separator,field=>{
         let value = field === "fee" ? order.feeText : fields[field];
         if (!value) return "";
         const mention = fields.clientMention;
@@ -80,12 +95,15 @@ export function renderSummary(order: SubmittedOrder, layout: SummaryLayout, plai
         if (plain && field === "result") value = value.replace(/^\[(.*)\]\(.*\)$/,"$1");
         if (moneyFields.includes(field)) value += " gp";
         if ((field==="dcAdjustment" || field==="rarityAdjustment") && Number(value)>0) value = "+"+value;
-        return (label ? (plain ? label + ": " : "**"+text(label)+":** ") : "") + value;
-      }).filter(Boolean).join(plain ? line.separator : inert(line.separator));
+        return value;
+      },text,label,plain?s=>s:inert);
+      if(content && line.caption) content=label(line.caption)+content;
     }
     if (!content) continue;
     if (!plain && line.bold) content = "**"+content+"**";
     if (!plain && line.italic) content = "_"+content+"_";
+    if(!plain && line.display) content=(line.display==="Quote"?"> ":"## ")+content;
+    if(line.gap) output.push("");
     output.push(content);
   }
   return output.length ? output.join("\n")+"\n" : "";
