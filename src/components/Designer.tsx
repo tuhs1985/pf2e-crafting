@@ -49,15 +49,16 @@ export function TemplatePicker({editor}:{editor:Editor}) {
   </div>;
 }
 
-function TemplateTools({editor}:{editor:Editor}) {
+function TemplateTools({editor,applied}:{editor:Editor;applied:Editor}) {
   const {collection,editing,newName,setNewName}=editor;
   return <>
     <div className="sheet-template-row">
-      <small>In use: {editor.temporary ? "Temporary layout" : collection.active}</small>
+      <small>In use: {applied.temporary?.label ?? (editor!==applied?"Character · ":"")+applied.collection.active}</small>
       <button disabled={newName!==null || collection.templates.length>=10} onClick={editor.startNew}>New</button>
       <button disabled={newName!==null || collection.templates.length>=10} onClick={()=>setNewName("")}>Duplicate</button>
       <button disabled={editing==="Default" || newName!==null} onClick={editor.remove}>Delete</button>
     </div>
+    {collection.templates.length>=10 && <small>10 templates saved. Delete one to make room.</small>}
     {newName!==null && <div className="sheet-template-new">
       <label>New template name<input autoFocus maxLength={50} value={newName} onChange={e=>setNewName(e.target.value)}/></label>
       <button onClick={editor.cancelName}>Cancel</button>
@@ -66,7 +67,9 @@ function TemplateTools({editor}:{editor:Editor}) {
 }
 
 export default function Designer({sheets}:{sheets:SheetTemplates}) {
-  const {tab,setTab,sheet,summary}=sheets;
+  const {tab,setTab,global,owns,editors:{sheet,summary}}=sheets;
+  const applied=tab==="summary"?sheets.summary:sheets.sheet;
+  const full=applied.collection.templates.length>=10;
   const editor=tab==="summary"?summary:sheet;
   const [sample,setSample]=useState("Crafting");
   const [result,setResult]=useState<ResultType>("Success");
@@ -95,7 +98,22 @@ export default function Designer({sheets}:{sheets:SheetTemplates}) {
           <button disabled={!editor.canUndo} onClick={editor.undo}>Undo</button>
           <button className="phone-jump" aria-label="Jump to preview ↓" onClick={()=>{preview.current?.focus(); preview.current?.scrollIntoView();}}>Preview ↓</button>
         </div>
-        <TemplateTools editor={editor}/>
+        <div className="library-tools">
+          {owns ? <>
+            <label>Library
+              <select aria-label="Template library" value={global?"global":"character"}
+                onChange={e=>sheets.setBrowseGlobal(e.target.value==="global")}>
+                <option value="character">Character</option>
+                <option value="global">Global</option>
+              </select>
+            </label>
+            {global && <button disabled={full} onClick={sheets.copyToCharacter}>Copy to character</button>}
+            {global && full && <small>Character has 10 templates. Use once or delete one to copy.</small>}
+          </> : <small>Global library · This browser</small>}
+          {sheets.otherDirty && <small>Unsaved changes in another layout</small>}
+          {editor.error && <small role="alert">{editor.error}</small>}
+        </div>
+        <TemplateTools editor={editor} applied={applied}/>
         <div className="design-tabs">
           <button aria-pressed={tab==="summary"} onClick={()=>setTab("summary")}>Summary</button>
           <button aria-pressed={tab==="sheet"} onClick={()=>setTab("sheet")}>Sheet</button>

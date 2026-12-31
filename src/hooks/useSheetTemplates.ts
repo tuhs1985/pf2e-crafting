@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInteractionNotice } from "./useNotice";
 import { findSavedProfile, writeProfiles, downloadJson } from "../utils/profileStorage";
 import { profileKey, validateTemplates, type CharacterProfile } from "../utils/characterProfiles";
@@ -30,27 +30,28 @@ const summaryFormat: Format<ReturnType<typeof defaultSummary>> = {
   settings:c=>({summaryTemplates:c.templates, activeSummaryTemplate:c.active}),
 };
 
-// Guests share one library per output in this browser, separate from character backups.
+// Reuse 2.5.1 guest keys in place. Global layouts stay outside character backups.
 function guestKey(title:string) {
   return "pf2e-crafting.guest."+title.toLowerCase()+".v1";
 }
-function readGuest<T>(format:Format<T>):Collection<T> {
+function readGlobal<T>(format:Format<T>):Collection<T> {
   const raw=localStorage.getItem(guestKey(format.title));
   if(raw===null) return format.read();
   const data=JSON.parse(raw);
   const templates=validateTemplates(data?.templates,format.validate);
-  if(!templates.some(t=>t.name===data.active)) throw new Error("Invalid guest template selection.");
+  if(!templates.some(t=>t.name===data.active)) throw new Error("Invalid Global template selection.");
   return {active:data.active,templates};
 }
 
-function useCollection<T>(format:Format<T>, character:string, initial?:CharacterProfile) {
-  const [collection,setCollection] = useState(()=>{
-    if(initial) return format.read(initial);
-    try { return readGuest(format); }
-    catch { return format.read(); } // Retry on save, never overwrite unreadable guest data.
+function useCollection<T>(format:Format<T>,global:boolean,initial?:CharacterProfile) {
+  const [start]=useState(()=>{
+    if(!global) return {library:format.read(initial)};
+    try { return {library:readGlobal(format)}; }
+    catch { return {library:format.read(),error:"Global "+format.title+" templates could not be read. Saved data has been left intact."}; }
   });
-  const [temporary,setTemporary] = useState<T|null>(null);
-  const [owner,setOwner] = useState(initial?.name);
+  const [collection,setCollection]=useState(start.library);
+  const [temporary,setTemporary]=useState<{layout:T;label:string}|null>(null);
+  const [owner,setOwner]=useState(initial?.name);
   const [editing,setEditing] = useState(collection.active);
   const [draft,setDraft] = useState(()=>selected(collection));
   const [history,setHistory] = useState<T[]>([]);
@@ -77,25 +78,24 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
   }
   function fail(e:unknown) { tell(e instanceof Error ? e.message : "Could not update layout."); }
   function persist(c:Collection<T>,name:string) {
-    const {profiles,index} = findSavedProfile(character);
-    if (index>=0) {
-      const stored = format.read(profiles[index]);
-      if (!owner || profileKey(owner)!==profileKey(character) ||
-        stored.active !== collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
+    if(global) {
+      if(start.error) throw new Error(start.error);
+      const stored=readGlobal(format);
+      if(stored.active!==collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
+        throw new Error("Global templates changed in another tab. Reload before saving.");
+      localStorage.setItem(guestKey(format.title),JSON.stringify(c));
+    } else {
+      if(!owner) throw new Error("Load a character first.");
+      const {profiles,index}=findSavedProfile(owner);
+      if(index<0) throw new Error("Character save missing. Save the character again first.");
+      const stored=format.read(profiles[index]);
+      if(stored.active!==collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
         throw new Error("Load this character again before updating its saved layouts.");
       profiles[index]={...profiles[index],...format.settings(c)};
       writeProfiles(profiles);
-    } else if (!owner) {
-      const stored=readGuest(format);
-      if(stored.active!==collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
-        throw new Error("Guest templates changed in another tab. Reload before saving.");
-      localStorage.setItem(guestKey(format.title),JSON.stringify(c));
-    } else if (profileKey(owner)===profileKey(character)) {
-      throw new Error("Character save missing. Save the character again first.");
     }
     open(c,name);
-    if(index>=0) tell("Saved for "+profiles[index].name+".");
-    else tell(owner?"Session only. Save your new character to keep layouts.":"Saved in this browser as a guest.");
+    tell(global?"Saved to Global in this browser.":"Saved for "+owner+".");
   }
   function save(use:boolean) {
     try {
@@ -109,9 +109,29 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
       return true;
     } catch(e) { fail(e); return false; }
   }
-  function useOnce() {
+  function startCopy(layout:T,source:string) {
+    if(collection.templates.length>=10 || !confirmDiscard()) return false;
+    const base=source.trim().slice(0,50) || "Copy";
+    let name=base;
+    for(let i=1;collection.templates.some(t=>profileKey(t.name)===profileKey(name));i++) {
+      const suffix=i===1?" (copy)":" (copy "+i+")";
+      name=base.slice(0,50-suffix.length).trimEnd()+suffix;
+    }
+    setDraft(layout); setHistory([]); setNewName(name); setFresh(true);
+    tell("Save this copy to "+owner+".");
+    return true;
+  }
+  function copyTo(target:{startCopy:(layout:T,name:string)=>boolean}) {
+    try { return target.startCopy(format.validate(draft),newName??editing); }
+    catch(e) { fail(e); return false; }
+  }
+  function apply(once:boolean,target?:{useLayout:(layout:T,label:string)=>void}) {
     try {
-      setTemporary(format.validate(draft));
+      const layout=format.validate(draft);
+      if(!once && !save(true)) return false;
+      const label=once?(target?"Global · Temporary layout":"Temporary layout"):"Global · "+(newName??editing).trim();
+      if(target) target.useLayout(layout,label);
+      else if(once) setTemporary({layout,label});
       return true;
     } catch(e) { fail(e); return false; }
   }
@@ -153,8 +173,10 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
     }
     catch(e) { fail(e); }
   }
-  return {title:format.title, collection, savedLayout:selected(collection), layout:temporary ?? selected(collection),
-    temporary, useOnce, startNew, cancelName, editing, newName, setNewName, change,
+  return {title:format.title, collection, savedLayout:selected(collection), layout:temporary?.layout ?? selected(collection),
+    owner, error:start.error, temporary, clearTemporary:()=>setTemporary(null),
+    apply, copyTo, startCopy, useLayout:(layout:T,label:string)=>setTemporary({layout,label}),
+    startNew, cancelName, editing, newName, setNewName, change,
     undo, canUndo:!!history.length, dirty, draft, select, save, remove, notice, importFile, exportFile,
     reset:()=>change(format.defaults()), close:()=>open(collection), load};
 }
@@ -168,25 +190,54 @@ export function useSheetTemplates(character:string, restoredCharacter?:string) {
       } catch { /* Batch recovery is independent of character storage. */ }
     }
   });
-  const sheet=useCollection(sheetFormat,character,initial);
-  const summary=useCollection(summaryFormat,character,initial);
+  const globals={sheet:useCollection(sheetFormat,true),summary:useCollection(summaryFormat,true)};
+  const personal={sheet:useCollection(sheetFormat,false,initial),summary:useCollection(summaryFormat,false,initial)};
+  const owner=personal.sheet.owner;
+  const owns=!!owner && profileKey(owner)===profileKey(character);
+  const working=owns?personal:globals;
   const [tab,setTab]=useState<"summary"|"sheet"|null>(null);
-  const loadProfile=(profile:CharacterProfile)=>{ sheet.load(profile); summary.load(profile); };
+  const [browseGlobal,setBrowseGlobal]=useState(false);
+  const global=!owns || browseGlobal;
+  const editors=global?globals:personal;
+  const all=[globals.summary,globals.sheet,personal.summary,personal.sheet];
+  const dirty=all.some(e=>e.dirty);
+  const otherDirty=all.some(e=>e.dirty && tab && e!==editors[tab]);
+  useEffect(()=>{
+    if(!dirty) return;
+    const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[dirty]);
+
+  function loadProfile(profile:CharacterProfile) {
+    personal.sheet.load(profile); personal.summary.load(profile);
+    globals.sheet.clearTemporary(); globals.summary.clearTemporary();
+    setBrowseGlobal(false);
+  }
   function close() {
-    if ((sheet.dirty || summary.dirty) && !window.confirm("Discard unsaved Designer changes?")) return;
-    sheet.close(); summary.close(); setTab(null);
+    if(dirty && !window.confirm("Discard unsaved Designer changes?")) return;
+    all.forEach(e=>e.close());
+    setBrowseGlobal(false); setTab(null);
+  }
+  function copyToCharacter() {
+    if(!owns || !global) return;
+    const copied=tab==="sheet"?globals.sheet.copyTo(personal.sheet):globals.summary.copyTo(personal.summary);
+    if(copied) setBrowseGlobal(false);
   }
   function apply(once:boolean) {
-    const current=tab==="sheet" ? sheet : summary;
-    const other=tab==="sheet" ? summary : sheet;
-    if (other.dirty && !window.confirm("Discard unsaved "+other.title+" changes and return to Crafting?")) return;
-    if (!(once ? current.useOnce() : current.save(true))) return;
-    other.close();
-    if (once) current.close();
-    setTab(null);
+    if(otherDirty && !window.confirm("Discard unsaved changes in other layouts and return to Crafting?")) return;
+    const overlay=global && owns;
+    const ok=tab==="sheet"
+      ? editors.sheet.apply(once,overlay?personal.sheet:undefined)
+      : editors.summary.apply(once,overlay?personal.summary:undefined);
+    if(!ok || !tab) return;
+    all.forEach(e=>{if(once || e!==editors[tab]) e.close();});
+    setBrowseGlobal(false); setTab(null);
   }
-  const summarySettings = JSON.stringify(summary.collection.templates)===JSON.stringify(summaryFormat.read().templates)
-    ? {} : summaryFormat.settings(summary.collection);
-  return {sheet,summary,tab,setTab,close,apply,loadProfile,summarySettings};
+  // A new name inherits the browser library. Matching names retain the stored profile.
+  const summarySettings=JSON.stringify(working.summary.collection.templates)===JSON.stringify(summaryFormat.read().templates)
+    ? {} : summaryFormat.settings(working.summary.collection);
+  return {...working,tab,setTab,close,apply,loadProfile,summarySettings,editors,global,owns,otherDirty,
+    setBrowseGlobal,copyToCharacter};
 }
 export type SheetTemplates = ReturnType<typeof useSheetTemplates>;

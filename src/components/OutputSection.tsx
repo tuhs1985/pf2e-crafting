@@ -35,7 +35,7 @@ export default function OutputSection({ batch, output, sheets }: Props) {
       <div className="sheet-template-row">
         <label>{templates.title} template
           <select value={templates.temporary ? "" : templates.collection.active} onChange={e=>templates.select(e.target.value,true)}>
-            {templates.temporary && <option value="" disabled>Temporary layout</option>}
+            {templates.temporary && <option value="" disabled>{templates.temporary.label}</option>}
             {templates.collection.templates.map(t=><option key={t.name}>{t.name}</option>)}
           </select>
         </label>

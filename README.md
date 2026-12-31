@@ -117,9 +117,17 @@ Discord roll link, Cost (after reduction), Crafting fee, and Total charged start
 
 ### Named templates
 
-Each character can store up to ten templates per output, including Default. **New** starts empty. **Duplicate** copies the draft. Give either draft a unique name before saving. **Save template** stores edits without switching the active template. **Save and use** also selects it and returns to Crafting. **Use once** applies a temporary layout without overwriting saved templates. Without a saved character, both outputs use guest templates stored in this browser. Saving a new character copies those templates. Loading a character switches to their own templates. Guest templates are shared by anyone using the same browser profile. Use **Files** to back them up separately. Default can be edited and reset, and cannot be deleted.
+**Global** holds this browser’s Crafting templates, including existing guest layouts. Anyone using this browser profile can access them. **Character** appears when you load or save a character. Use the **Library** dropdown in Designer to switch without losing your draft. Each library holds up to ten templates per output, including Default. Default can be edited and reset, and cannot be deleted.
 
-Character backups include all templates and the active selection. Older single-layout saves load as Default. Under **Files**, **Export layout** downloads the current layout alone. **Import layout** previews one for review before saving it to the character.
+**New** starts empty. **Duplicate** copies the draft in the current library. **Copy to character** starts an independent character draft from Global. Give the copy a unique name and save it. Later changes to the original leave the copy intact.
+
+- **Save template** keeps the active selection and stays in Designer.
+- **Save and use** selects the layout in its library and returns to Crafting. When you use a Global template with a loaded character, it applies for this session. Reloading the character restores their own choices.
+- **Use once** applies the draft temporarily without saving it, even when the library is full.
+
+New characters inherit independent copies of Global templates and selections. Updating an existing character keeps their saved layouts. Use **Files** to back up individual Global templates.
+
+Character backups include the character’s own templates and active selections. The separate Global library stays in the browser. Older single-layout saves load as Default. Under **Files**, **Export layout** downloads the current layout alone. **Import layout** previews one for review before saving it to the chosen library.
 
 Imported files are validated as data. Text containing tabs/newlines is flattened for sheet cells, and formula-looking text is escaped before copying. Keep older backups if you use older standalone builds. Layouts and backups that need the new formatting use file version 3. Existing version 1 and 2 files remain readable. Older builds may reject newer files.
 

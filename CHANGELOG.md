@@ -4,6 +4,8 @@ Database updates and bug fixes increment the patch version. New features increme
 
 ## Unreleased
 
+- **2.6.0** Switch between Global and Character libraries in Designer. Use a global Summary or Sheet with a loaded character, or copy it into that character’s library. Existing guest templates appear under Global automatically.
+
 - **2.5.1** Guest Sheet and Summary templates now survive a refresh. Use once stays temporary. Updating an existing character keeps their saved Sheet and Summary templates and active selections, even after refreshing the page.
 
 ## 2.5.0
