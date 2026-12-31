@@ -1,8 +1,12 @@
+# Guest template save fix · December 31, 2026
+
+Version 2.5.0 was tagged and published from bcb7ef0. The published download passed 16 offline checks. Robert approved the guest persistence fix for website patch 2.5.1. See [verification](docs/verification/2026-12-31-guest-templates.md). Do not replace the published 2.5.0 download.
+
 # Designer Revision 3 promoted to 2.5.0 · December 31, 2026
 
 Robert approved the [prototype](docs/previews/designer-v3.html) including New beside Duplicate. The [guide](docs/TUHSRPG-DESIGNER.md) matches both other apps. Crafting now implements the shared dialogs in both outputs. See [verification](docs/verification/2026-12-31-designer-revision-three.md) and [active change](openspec/changes/designer-revision-three/tasks.md). Preserve the [preview notes](docs/verification/2026-12-31-designer-preview.md).
 
-The 2.4.0 website shipped via PR #5. Robert promoted the same functionality to 2.5.0. Standalone HTML and notes prepared locally under dist-single/v2.5.0. Obtain explicit approval before tagging and publishing the GitHub release. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
+The 2.4.0 website shipped via PR #5. Robert promoted the same functionality to 2.5.0. Standalone HTML and notes prepared locally under dist-single/v2.5.0. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
 
 # Expanded Designer fields shipped and archived - December 30, 2026
 
