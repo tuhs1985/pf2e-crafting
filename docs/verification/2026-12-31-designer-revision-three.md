@@ -1,6 +1,6 @@
 # Designer Revision 3 verification · December 31, 2026
 
-Local checkout based on 8754812. See the [approved prototype](../previews/designer-v3.html), [shared standard](../TUHSRPG-DESIGNER.md) and [scope](../../openspec/changes/designer-revision-three/tasks.md).
+Local checkout based on 8754812. See the [approved prototype](../previews/designer-v3.html), [shared standard](../TUHSRPG-DESIGNER.md) and [scope](../../openspec/changes/archive/2026-12-31-designer-revision-three/tasks.md).
 
 - Baseline 122 tests passed. The first new mixed text and field case failed on the old Summary reader. After implementation all 124 tests passed, including older character, Summary and Sheet exports, signed columns, hidden values, custom separators, missing clients, zero, literal text and formula protection.
 - All 16 Edge workspace tests passed. Both new templates were saved, activated and reloaded. Checked optional client examples and dialog width and action access at 320, 375, 829, 830 and 930 CSS pixels. Also checked drag, arrows, Escape, Undo, guest use, storage failure and batch copies. Inspected screenshots at 375 and 930. Browser emulation only.

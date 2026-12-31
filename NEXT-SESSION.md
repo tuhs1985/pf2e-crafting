@@ -1,6 +1,10 @@
+# Designer and template libraries archived · December 31, 2026
+
+Crafting 2.6.0 shipped through [PR #8](https://github.com/tuhs1985/pf2e-crafting/pull/8) at `8058b5c`. The live site passed the Global copy and reload check. Both completed changes are archived. See [archive verification](docs/verification/2026-12-31-template-archives.md), [Designer requirements](openspec/specs/output-designer/spec.md) and [library requirements](openspec/specs/global-template-library/spec.md). No active OpenSpec changes remain. The [2.5.0 download](https://github.com/tuhs1985/pf2e-crafting/releases/tag/v2.5.0) remains the latest standalone milestone.
+
 # Global template library · December 31, 2026
 
-Robert approved the 2.6.0 website update. [OpenSpec](openspec/changes/global-template-library/tasks.md) and [verification](docs/verification/2026-12-31-global-template-library.md). Global reuses 2.5.1 guest keys and Character uses existing profiles. No migration required. Keep both active changes until archive approval. The 2.5.0 standalone download remains unchanged.
+Robert approved the 2.6.0 website update. [OpenSpec](openspec/changes/archive/2026-12-31-global-template-library/tasks.md) and [verification](docs/verification/2026-12-31-global-template-library.md). Global reuses 2.5.1 guest keys and Character uses existing profiles. No migration required. The 2.5.0 standalone download remains unchanged.
 
 # Guest template save fix · December 31, 2026
 
@@ -8,9 +12,9 @@ Version 2.5.0 was tagged and published from bcb7ef0. The published download pass
 
 # Designer Revision 3 promoted to 2.5.0 · December 31, 2026
 
-Robert approved the [prototype](docs/previews/designer-v3.html) including New beside Duplicate. The [guide](docs/TUHSRPG-DESIGNER.md) matches both other apps. Crafting now implements the shared dialogs in both outputs. See [verification](docs/verification/2026-12-31-designer-revision-three.md) and [active change](openspec/changes/designer-revision-three/tasks.md). Preserve the [preview notes](docs/verification/2026-12-31-designer-preview.md).
+Robert approved the [prototype](docs/previews/designer-v3.html) including New beside Duplicate. The [guide](docs/TUHSRPG-DESIGNER.md) matches both other apps. Crafting now implements the shared dialogs in both outputs. See [verification](docs/verification/2026-12-31-designer-revision-three.md) and [archived change](openspec/changes/archive/2026-12-31-designer-revision-three/tasks.md). Preserve the [preview notes](docs/verification/2026-12-31-designer-preview.md).
 
-The 2.4.0 website shipped via PR #5. Robert promoted the same functionality to 2.5.0. Standalone HTML and notes prepared locally under dist-single/v2.5.0. Archive separately when authorized. Keep older template readers and use version 3 only for extended files.
+The 2.4.0 website shipped via PR #5. Robert promoted the same functionality to 2.5.0. Standalone HTML and notes prepared locally under dist-single/v2.5.0. Keep older template readers and use version 3 only for extended files.
 
 # Expanded Designer fields shipped and archived - December 30, 2026
 

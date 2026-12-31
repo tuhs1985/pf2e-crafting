@@ -1,6 +1,6 @@
 # Global template library · December 31, 2026
 
-Local changes based on 97ae1c2. [OpenSpec requirements](../../openspec/changes/global-template-library/specs/global-template-library/spec.md).
+Local changes based on 97ae1c2. [OpenSpec requirements](../../openspec/changes/archive/2026-12-31-global-template-library/specs/global-template-library/spec.md).
 
 - The new browser scenario first failed because the library selector was missing. After implementation all 22 Edge checks passed on the development site and again with the standalone HTML offline. All 124 unit tests passed.
 - Tested switching with pending edits, saving Global with a loaded character, reloading private choices, copying with duplicate names, deleting the source and temporary use in Summary and Sheet. Verified full and unreadable libraries and a competing write.
