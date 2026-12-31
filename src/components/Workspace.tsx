@@ -99,7 +99,7 @@ export function WorkspaceHeader({designing,openDesigner,closeDesigner,children}:
               <summary>Characters and backups</summary>
               <ul>
                 <li>Save keeps name, level, proficiency, and output templates in this browser. A new name creates a save;
-                  a matching name overwrites after confirmation. Item and crafting fields are not saved.</li>
+                  a matching name updates the character and keeps their saved templates after confirmation. Item and crafting fields are not saved.</li>
                 <li>Load restores a character. Delete removes its save after confirmation.</li>
                 <li>Export backs up all saved characters. Import restores them and asks before replacing matching names.
                   Clearing browser data can erase saves, so keep an exported backup.</li>
@@ -163,7 +163,7 @@ export function WorkspaceHeader({designing,openDesigner,closeDesigner,children}:
                 <li>Line formatting controls headings, emphasis and spacing. Show when filters by activity or outcome. Markdown shows the exact copy text.</li>
                 <li>Sheet controls spreadsheet columns. Combine fields in a cell with a separator. Missing fields drop out. Only single numeric fields offer Negative.</li>
                 <li>New starts empty. Duplicate copies your draft. Save template keeps the current selection. Save and use activates the layout and returns to Crafting. Use once leaves saved layouts unchanged.</li>
-                <li>Save your character to keep up to ten templates per output. Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
+                <li>Guest templates stay in this browser. A new character gets a copy. Each has room for ten templates per output. Files imports or exports one layout. Undo reverses edits including Reset layout.</li>
               </ul>
             </details>
             <details className="instruction-section">

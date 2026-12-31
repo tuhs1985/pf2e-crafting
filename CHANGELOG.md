@@ -4,6 +4,8 @@ Database updates and bug fixes increment the patch version. New features increme
 
 ## Unreleased
 
+- **2.5.1** Guest Sheet and Summary templates now survive a refresh. Use once stays temporary. Updating an existing character keeps their saved Sheet and Summary templates and active selections, even after refreshing the page.
+
 ## 2.5.0
 
 - Download `PF2e-Crafting-v2.5.0.html` and open it in a desktop browser to use the full Designer offline. Export your characters from the website and import them into the offline app to bring your templates along.

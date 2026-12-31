@@ -419,7 +419,7 @@ test('Designer keeps both drafts and the submitted order across phone and wide l
   assert.equal(await item.inputValue(),'Longsword');
 });
 
-test('touch navigation, keyboard movement and session-only templates preserve the form', async t=>{
+test('touch navigation, keyboard movement and guest templates preserve the form', async t=>{
   const {page,button,click,name,level,copied}=await workspace(t,true);
   await name.fill('Mira');
   await level.fill('5');
@@ -432,8 +432,13 @@ test('touch navigation, keyboard movement and session-only templates preserve th
   await click('Duplicate');
   await page.getByLabel('New template name').fill('Portable');
   await click('Save and use');
-  await page.getByText(/Session only/).waitFor();
+  await page.getByText(/Saved in this browser as a guest/).waitFor();
+  await page.reload();
+  await button('Designer').tap();
+  assert.equal(await page.getByLabel('Summary template',{exact:true}).inputValue(),'Portable');
   await click('Crafting');
+  await name.fill('Mira');
+  await level.fill('5');
   assert.equal(await copied(),undefined);
   await click('Save');
   await name.fill('June');
@@ -674,4 +679,100 @@ test('Revision 3 starts empty, preserves labels, previews optional values and re
     assert.match(await modal.locator('[aria-live]').innerText(),/invoice/);
     await click('Cancel');
   }
+});
+
+test('saving a matching character after reload keeps their saved templates and selections',async t=>{
+  const {page,name,level,click}=await workspace(t);
+  await name.fill('Ada');
+  await level.fill('4');
+  await click('Save');
+  for (const tab of ['Summary','Sheet']) {
+    await click('Designer');
+    await click(tab);
+    await click('Duplicate');
+    await page.getByLabel('New template name').fill('Commission '+tab);
+    if(tab==='Sheet') await click('Add blank column');
+    await click('Save and use');
+  }
+  const stored=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pf2e-crafting.characters.v1')).characters[0]);
+  const before=await stored();
+  assert.equal(before.activeSheetTemplate,'Commission Sheet');
+  assert.equal(before.activeSummaryTemplate,'Commission Summary');
+  await page.reload();
+  await name.fill('Ada');
+  await level.fill('5');
+  page.once('dialog',dialog=>dialog.accept());
+  await click('Save');
+  assert.deepEqual(await stored(),{...before,level:5});
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await page.getByLabel('Sheet template',{exact:true}).inputValue(),'Commission Sheet');
+});
+
+test('Save template retains a Sheet duplicate after loading the same character without changing the active sheet',async t=>{
+  const {page,name,level,click}=await workspace(t);
+  await name.fill('Ada');
+  await level.fill('4');
+  await click('Save');
+  await click('Designer');
+  await click('Sheet');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Ledger');
+  await click('Add blank column');
+  await click('Save template');
+  await page.getByText('Saved for Ada.').waitFor();
+  await click('Crafting');
+  await page.reload();
+  await click('Load');
+  await click('Load character');
+  await click('Designer');
+  await click('Sheet');
+  const picker=page.getByLabel('Sheet template',{exact:true});
+  assert.equal(await picker.inputValue(),'Default');
+  await picker.selectOption('Ledger');
+  assert.equal(await page.locator('.sheet-layout-column').count(),16);
+});
+
+test('guest Sheet duplicate survives reload separately from saved characters and Use once',async t=>{
+  const {page,name,level,click}=await workspace(t);
+  const picker=page.getByLabel('Sheet template',{exact:true});
+  await click('Designer');
+  await click('Sheet');
+  await click('Duplicate');
+  await page.getByLabel('New template name').fill('Guest ledger');
+  await click('Add blank column');
+  await click('Save template');
+  await page.reload();
+  await click('Designer');
+  await click('Sheet');
+  assert.deepEqual(await picker.locator('option').allTextContents(),['Default','Guest ledger']);
+  assert.equal(await picker.inputValue(),'Default');
+  await picker.selectOption('Guest ledger');
+  assert.equal(await page.locator('.sheet-layout-column').count(),16);
+  await click('Save and use');
+  await page.reload();
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await picker.inputValue(),'Guest ledger');
+  await click('Add blank column');
+  await click('Use once');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('pf2e-crafting.characters.v1')),null);
+  await name.fill('Morgan');
+  await level.fill('5');
+  await click('Save');
+  await click('Designer');
+  await click('Sheet');
+  await click('Add blank column');
+  page.once('dialog',d=>d.accept());
+  await click('Save and use');
+  await page.reload();
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await page.locator('.sheet-layout-column').count(),16);
+  await click('Crafting');
+  await click('Load');
+  await click('Load character');
+  await click('Designer');
+  await click('Sheet');
+  assert.equal(await page.locator('.sheet-layout-column').count(),17);
 });

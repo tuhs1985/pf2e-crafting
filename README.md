@@ -38,7 +38,7 @@ The batch and current draft are saved in this browser until **Clear batch**, whi
 
 **Save**, **Load**, **Delete**, **Export**, and **Import** manage characters in this browser on this device. Saves contain name, level, proficiency, and both sets of output templates. They do not contain the item or crafting project.
 
-A new name creates a separate save. A matching name overwrites after confirmation. Export downloads all saved characters; Import validates the backup and asks before replacing matching names. Clearing browser data can erase saves, so keep an exported backup.
+A new name creates a separate save. A matching name updates level and proficiency after confirmation and keeps that character’s saved templates. Use Designer to edit templates. Export downloads all saved characters; Import validates the backup and asks before replacing matching names. Clearing browser data can erase saves, so keep an exported backup.
 
 ## Items and customization
 
@@ -117,7 +117,7 @@ Discord roll link, Cost (after reduction), Crafting fee, and Total charged start
 
 ### Named templates
 
-Each character can store up to ten templates per output, including Default. **New** starts empty. **Duplicate** copies the draft. Give either draft a unique name before saving. **Save template** stores edits without switching the active template. **Save and use** also selects it and returns to Crafting. **Use once** applies a temporary layout without overwriting saved templates. Save a character to keep session layouts. Default can be edited and reset, and cannot be deleted.
+Each character can store up to ten templates per output, including Default. **New** starts empty. **Duplicate** copies the draft. Give either draft a unique name before saving. **Save template** stores edits without switching the active template. **Save and use** also selects it and returns to Crafting. **Use once** applies a temporary layout without overwriting saved templates. Without a saved character, both outputs use guest templates stored in this browser. Saving a new character copies those templates. Loading a character switches to their own templates. Guest templates are shared by anyone using the same browser profile. Use **Files** to back them up separately. Default can be edited and reset, and cannot be deleted.
 
 Character backups include all templates and the active selection. Older single-layout saves load as Default. Under **Files**, **Export layout** downloads the current layout alone. **Import layout** previews one for review before saving it to the character.
 

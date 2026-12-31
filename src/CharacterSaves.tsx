@@ -29,11 +29,12 @@ export default function CharacterSaves({ summarySettings, name, level, proficien
   function save() { attempt(() => {
     const templates = sheetTemplates.map(template => profileKey(template.name) === profileKey(activeSheetTemplate)
       ? { ...template, layout: sheetLayout } : template);
-    const profile = validateProfile({ ...summarySettings, name, level: Number(level), proficiency, sheetLayout,
-      sheetTemplates: templates, activeSheetTemplate });
     const current = readProfiles();
-    const replacing = current.filter(p => profileKey(p.name) === profileKey(profile.name));
-    if (replacing.length && !window.confirm(`Overwrite saved character${replacing.length > 1 ? 's' : ''}: ${replacing.map(p => p.name).join(', ')}?`)) return;
+    const existing = current.find(p => profileKey(p.name) === profileKey(name));
+    // Designer saves directly to the profile. A fresh form or another tab can have stale layouts.
+    const settings = existing ?? { ...summarySettings, sheetLayout, sheetTemplates: templates, activeSheetTemplate };
+    const profile = validateProfile({ ...settings, name, level: Number(level), proficiency });
+    if (existing && !window.confirm(`Update saved character ${existing.name}? Their saved templates will be kept.`)) return;
     write(mergeProfiles(current, [profile]));
     onSave(profile);
     setLoaded(profileKey(profile.name));

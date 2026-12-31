@@ -30,8 +30,25 @@ const summaryFormat: Format<ReturnType<typeof defaultSummary>> = {
   settings:c=>({summaryTemplates:c.templates, activeSummaryTemplate:c.active}),
 };
 
+// Guests share one library per output in this browser, separate from character backups.
+function guestKey(title:string) {
+  return "pf2e-crafting.guest."+title.toLowerCase()+".v1";
+}
+function readGuest<T>(format:Format<T>):Collection<T> {
+  const raw=localStorage.getItem(guestKey(format.title));
+  if(raw===null) return format.read();
+  const data=JSON.parse(raw);
+  const templates=validateTemplates(data?.templates,format.validate);
+  if(!templates.some(t=>t.name===data.active)) throw new Error("Invalid guest template selection.");
+  return {active:data.active,templates};
+}
+
 function useCollection<T>(format:Format<T>, character:string, initial?:CharacterProfile) {
-  const [collection,setCollection] = useState(()=>format.read(initial));
+  const [collection,setCollection] = useState(()=>{
+    if(initial) return format.read(initial);
+    try { return readGuest(format); }
+    catch { return format.read(); } // Retry on save, never overwrite unreadable guest data.
+  });
   const [temporary,setTemporary] = useState<T|null>(null);
   const [owner,setOwner] = useState(initial?.name);
   const [editing,setEditing] = useState(collection.active);
@@ -68,11 +85,17 @@ function useCollection<T>(format:Format<T>, character:string, initial?:Character
         throw new Error("Load this character again before updating its saved layouts.");
       profiles[index]={...profiles[index],...format.settings(c)};
       writeProfiles(profiles);
-    } else if (owner && profileKey(owner)===profileKey(character)) {
+    } else if (!owner) {
+      const stored=readGuest(format);
+      if(stored.active!==collection.active || JSON.stringify(stored.templates)!==JSON.stringify(collection.templates))
+        throw new Error("Guest templates changed in another tab. Reload before saving.");
+      localStorage.setItem(guestKey(format.title),JSON.stringify(c));
+    } else if (profileKey(owner)===profileKey(character)) {
       throw new Error("Character save missing. Save the character again first.");
     }
     open(c,name);
-    tell(index<0 ? "Session only. Save your character to keep layouts." : "Saved for "+profiles[index].name+".");
+    if(index>=0) tell("Saved for "+profiles[index].name+".");
+    else tell(owner?"Session only. Save your new character to keep layouts.":"Saved in this browser as a guest.");
   }
   function save(use:boolean) {
     try {
